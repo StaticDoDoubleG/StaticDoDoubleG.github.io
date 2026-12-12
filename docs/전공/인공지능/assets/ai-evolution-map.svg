@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 390" width="940" height="390">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 18px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 12px; fill: #64748b; }
+      .box-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .box-sub { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 10.5px; fill: #334155; }
+      .tag { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 10px; font-weight: 600; fill: #475569; }
+      .arrow { stroke: #94a3b8; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+    </style>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#94a3b8" />
+    </marker>
+  </defs>
+
+  <rect width="940" height="390" rx="14" class="bg" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="32" y="38" class="title">US6A Artificial Intelligence — Concept &amp; Paradigm Map</text>
+  <text x="32" y="58" class="subtitle">From explicit state-space search to multimodal agents, physical AI, trustworthy deployment, and frontier paradigms</text>
+
+  <!-- Row 1: Stages 1 to 4 -->
+  <rect x="28" y="84" width="192" height="106" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="42" y="106" class="tag">01 · FOUNDATIONS</text>
+  <text x="42" y="128" class="box-title">Classical AI &amp; ML</text>
+  <text x="42" y="148" class="box-sub">BFS/DFS/A* · MCTS</text>
+  <text x="42" y="165" class="box-sub">Expert Systems · SVM/KNN</text>
+  <text x="42" y="182" class="box-sub">Trees · K-Means · PCA</text>
+
+  <line x1="220" y1="137" x2="252" y2="137" class="arrow"/>
+
+  <rect x="254" y="84" width="198" height="106" rx="10" fill="#ecfeff" stroke="#06b6d4" stroke-width="1.5"/>
+  <text x="268" y="106" class="tag">02 · DEEP LEARNING</text>
+  <text x="268" y="128" class="box-title">Representation &amp; Vision</text>
+  <text x="268" y="148" class="box-sub">MLP · Backprop · Optimizers</text>
+  <text x="268" y="165" class="box-sub">Vanishing Grad · ResNet/BN</text>
+  <text x="268" y="182" class="box-sub">CNN · Transfer · SSL</text>
+
+  <line x1="452" y1="137" x2="484" y2="137" class="arrow"/>
+
+  <rect x="486" y="84" width="206" height="106" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="500" y="106" class="tag">03 · SEQUENCE &amp; LLM</text>
+  <text x="500" y="128" class="box-title">Attention to Modern LLM</text>
+  <text x="500" y="148" class="box-sub">RNN/LSTM → Transformer</text>
+  <text x="500" y="165" class="box-sub">MoE · RoPE · FlashAttn · vLLM</text>
+  <text x="500" y="182" class="box-sub">LoRA · QLoRA · DPO/GRPO · RAG</text>
+
+  <line x1="692" y1="137" x2="722" y2="137" class="arrow"/>
+
+  <rect x="724" y="84" width="188" height="106" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="738" y="106" class="tag">04 · GENERATIVE AI</text>
+  <text x="738" y="128" class="box-title">Distribution &amp; Synthesis</text>
+  <text x="738" y="148" class="box-sub">VAE · GAN · DDPM / LDM</text>
+  <text x="738" y="165" class="box-sub">DiT · CFG · ControlNet</text>
+  <text x="738" y="182" class="box-sub">Flow Matching · VAR · LLaDA</text>
+
+  <!-- Vertical transitions from Row 1 to Row 2 -->
+  <path d="M 818 190 L 818 228" class="arrow"/>
+  <path d="M 589 190 L 589 228" class="arrow"/>
+  <path d="M 353 190 L 353 228" class="arrow"/>
+
+  <!-- Row 2: Stages 7, 6, 5, 8 (right to left / cross-connected) -->
+  <rect x="28" y="230" width="192" height="128" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <text x="42" y="252" class="tag">07 · HANDS-ON LABS</text>
+  <text x="42" y="274" class="box-title">Experiments (ASN2–5)</text>
+  <text x="42" y="294" class="box-sub">ASN2 Maze Search</text>
+  <text x="42" y="311" class="box-sub">ASN3 Early Stopping</text>
+  <text x="42" y="328" class="box-sub">ASN4 PACS OOD (52.18%)</text>
+  <text x="42" y="345" class="box-sub">ASN5 Pendulum WM (64.34)</text>
+
+  <rect x="254" y="230" width="198" height="128" rx="10" fill="#fff1f2" stroke="#f43f5e" stroke-width="1.5"/>
+  <text x="268" y="252" class="tag">06 · TRUST &amp; SCALE</text>
+  <text x="268" y="274" class="box-title">Safety, Security &amp; Systems</text>
+  <text x="268" y="294" class="box-sub">XAI · Privacy (DP) · Fairness</text>
+  <text x="268" y="311" class="box-sub">Adversarial · Hallucination · VCD</text>
+  <text x="268" y="328" class="box-sub">Compression · Test-Time Scaling</text>
+  <text x="268" y="345" class="box-sub">GPU/TPU/LPU · Sovereign AI</text>
+
+  <rect x="486" y="230" width="206" height="128" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="500" y="252" class="tag">05 · MULTIMODAL &amp; AGENTS</text>
+  <text x="500" y="274" class="box-title">World, Agentic &amp; Physical</text>
+  <text x="500" y="294" class="box-sub">CLIP · ImageBind · LLaVA · Omni</text>
+  <text x="500" y="311" class="box-sub">World Models · AI4Science</text>
+  <text x="500" y="328" class="box-sub">Agentic AI · MCP/A2A · Harness</text>
+  <text x="500" y="345" class="box-sub">Physical AI · π₀ · LAPA · GR00T</text>
+
+  <rect x="724" y="230" width="188" height="128" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5"/>
+  <text x="738" y="252" class="tag">08 · FRONTIER PARADIGMS</text>
+  <text x="738" y="274" class="box-title">Logic, Physics &amp; Quantum</text>
+  <text x="738" y="294" class="box-sub">Neuro-Symbolic · System 1/2</text>
+  <text x="738" y="311" class="box-sub">LTN · AlphaGeometry</text>
+  <text x="738" y="328" class="box-sub">PINNs · Neural Operators</text>
+  <text x="738" y="345" class="box-sub">NISQ · VQC · Barren Plateau · QNG</text>
+
+  <!-- Horizontal arrows in Row 2 -->
+  <line x1="486" y1="294" x2="454" y2="294" class="arrow"/>
+  <line x1="692" y1="294" x2="722" y2="294" class="arrow"/>
+</svg>

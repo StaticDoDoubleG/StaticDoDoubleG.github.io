@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 380" width="920" height="380">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 17px; font-weight: 700; fill: #0f172a; }
+      .sub { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 12px; fill: #64748b; }
+      .h { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .p { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 11px; fill: #334155; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; fill: #1e293b; }
+      .badge { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 10px; font-weight: 700; fill: #ffffff; }
+    </style>
+  </defs>
+
+  <rect width="920" height="380" rx="14" class="bg" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="28" y="36" class="title">Embedding Structure into Neural Networks — Neuro-Symbolic AI &amp; PINNs</text>
+  <text x="28" y="55" class="sub">Overcoming pure statistical pattern matching by constraining neural models with formal logic or physical PDEs</text>
+
+  <!-- Left Half: Neuro-Symbolic AI -->
+  <rect x="28" y="76" width="424" height="280" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.4"/>
+  <rect x="44" y="90" width="144" height="20" rx="4" fill="#4f46e5"/>
+  <text x="52" y="104" class="badge">NEURO-SYMBOLIC AI</text>
+  <text x="200" y="105" class="p">System 1 (Intuition) + System 2 (Logic)</text>
+
+  <rect x="44" y="122" width="392" height="64" rx="8" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.2"/>
+  <text x="58" y="142" class="h">1. Modular Integration (LLM + Formal Solver)</text>
+  <text x="58" y="160" class="p">LLM translates text/vision → FOL / Python / Lean → SAT/SMT, Prolog, A*</text>
+  <text x="58" y="176" class="p">Example: AlphaGeometry (LM constructs + Symbolic deduction proof)</text>
+
+  <rect x="44" y="196" width="392" height="64" rx="8" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.2"/>
+  <text x="58" y="216" class="h">2. Differentiable Logic (Logic Tensor Networks)</text>
+  <text x="58" y="234" class="p">Map True/False → continuous [0, 1] via Fuzzy Logic (T-Norms)</text>
+  <text x="58" y="250" class="p">Enforce logical constraints directly inside gradient-based loss</text>
+
+  <rect x="44" y="270" width="392" height="72" rx="8" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.2"/>
+  <text x="58" y="290" class="h">3. Symbolic Embedding (Knowledge-Infused Networks)</text>
+  <text x="58" y="308" class="p">Logic formulae → Parsing (AST) → Sub-symbolic vector embeddings</text>
+  <text x="58" y="324" class="p">Often leverages GNNs to inject relational graphs into predictor training</text>
+
+  <!-- Right Half: PINNs & Neural Operators -->
+  <rect x="468" y="76" width="424" height="280" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.4"/>
+  <rect x="484" y="90" width="166" height="20" rx="4" fill="#059669"/>
+  <text x="492" y="104" class="badge">PHYSICS-INFORMED AI</text>
+  <text x="662" y="105" class="p">Governing PDEs in Learning</text>
+
+  <rect x="484" y="122" width="392" height="74" rx="8" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.2"/>
+  <text x="498" y="142" class="h">PINN Composite Loss (via Auto-Diff)</text>
+  <text x="498" y="162" class="mono">L_total = L_data + L_physics + L_boundary</text>
+  <text x="498" y="182" class="p">Compute ∂u/∂t, ∂u/∂x, ∂²u/∂x² on NN output to penalize PDE residuals</text>
+
+  <rect x="484" y="206" width="392" height="62" rx="8" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.2"/>
+  <text x="498" y="226" class="h">Forward Simulation &amp; Inverse Discovery</text>
+  <text x="498" y="244" class="p">Forward: Predict physics from IC/BC + PDE without massive datasets</text>
+  <text x="498" y="260" class="p">Inverse: Recover hidden physical parameters from sparse observations</text>
+
+  <rect x="484" y="278" width="392" height="64" rx="8" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.2"/>
+  <text x="498" y="298" class="h">Beyond PINNs: Neural Operators</text>
+  <text x="498" y="316" class="p">Learn mappings between entire physical fields across conditions</text>
+  <text x="498" y="332" class="p">Fast generalization for fluid dynamics, weather forecasting, simulation</text>
+</svg>

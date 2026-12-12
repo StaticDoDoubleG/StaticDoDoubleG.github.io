@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 360" width="920" height="360">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 17px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 12px; fill: #64748b; }
+      .sec { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .txt { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 11px; fill: #334155; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; font-weight: 600; fill: #0f172a; }
+      .tag { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 10px; font-weight: 700; fill: #475569; }
+      .arrow-b { stroke: #2563eb; stroke-width: 2; fill: none; marker-end: url(#arr-b); }
+      .arrow-g { stroke: #059669; stroke-width: 2; fill: none; marker-end: url(#arr-g); }
+    </style>
+    <marker id="arr-b" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#2563eb" />
+    </marker>
+    <marker id="arr-g" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#059669" />
+    </marker>
+  </defs>
+
+  <rect width="920" height="360" rx="14" class="bg" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="30" y="36" class="title">UNIX Special Files — Unnamed Pipe vs. Named Pipe (FIFO)</text>
+  <text x="30" y="55" class="subtitle">Kernel-buffered FIFO byte streams: fork-inherited unnamed pipes (left) vs. persistent filesystem FIFOs (right)</text>
+
+  <!-- Left: Unnamed Pipe -->
+  <rect x="30" y="76" width="420" height="260" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="46" y="98" class="tag">1. UNNAMED PIPE — pipe(fd) + fork()</text>
+
+  <rect x="46" y="112" width="142" height="58" rx="8" fill="#ffffff" stroke="#6366f1" stroke-width="1.4"/>
+  <text x="58" y="132" class="mono">Parent Process</text>
+  <text x="58" y="149" class="txt">write(fd[1], "hello")</text>
+  <text x="58" y="163" class="txt">close(fd[0])</text>
+
+  <rect x="292" y="112" width="142" height="58" rx="8" fill="#ffffff" stroke="#6366f1" stroke-width="1.4"/>
+  <text x="304" y="132" class="mono">Child Process</text>
+  <text x="304" y="149" class="txt">read(fd[0], buf, N)</text>
+  <text x="304" y="163" class="txt">close(fd[1])</text>
+
+  <rect x="128" y="196" width="224" height="44" rx="22" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="150" y="215" class="mono">Kernel Pipe Buffer (FIFO)</text>
+  <text x="156" y="231" class="txt">No FS name · temporary</text>
+
+  <path d="M 116 170 L 116 218 L 126 218" class="arrow-b"/>
+  <path d="M 352 218 L 364 218 L 364 172" class="arrow-b"/>
+
+  <rect x="46" y="254" width="388" height="68" rx="8" fill="#ffffff" stroke="#c7d2fe"/>
+  <text x="58" y="272" class="sec">Blocking read() Rules on Pipe:</text>
+  <text x="58" y="288" class="txt">1) Non-empty → returns immediately (≥1 B; short read possible!)</text>
+  <text x="58" y="303" class="txt">2) Empty + writer open → blocks waiting for data</text>
+  <text x="58" y="317" class="txt">3) Empty + NO writer open → returns 0 (EOF)</text>
+
+  <!-- Right: Named Pipe (FIFO) -->
+  <rect x="470" y="76" width="420" height="260" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="486" y="98" class="tag">2. NAMED PIPE (FIFO) — mkfifo() + open()</text>
+
+  <rect x="486" y="112" width="142" height="58" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.4"/>
+  <text x="498" y="132" class="mono">Writer Process A</text>
+  <text x="498" y="149" class="txt">open("myfifo",</text>
+  <text x="498" y="163" class="txt">     O_WRONLY)</text>
+
+  <rect x="732" y="112" width="142" height="58" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.4"/>
+  <text x="744" y="132" class="mono">Reader Process B</text>
+  <text x="744" y="149" class="txt">open("myfifo",</text>
+  <text x="744" y="163" class="txt">     O_RDONLY)</text>
+
+  <rect x="562" y="196" width="236" height="44" rx="22" fill="#d1fae5" stroke="#059669" stroke-width="1.8"/>
+  <text x="586" y="215" class="mono">FS Entry: prw-r--r-- myfifo</text>
+  <text x="594" y="231" class="txt">Visible in ls · unrelated IPC</text>
+
+  <path d="M 550 170 L 550 218 L 560 218" class="arrow-g"/>
+  <path d="M 798 218 L 808 218 L 808 172" class="arrow-g"/>
+
+  <rect x="486" y="254" width="388" height="68" rx="8" fill="#ffffff" stroke="#a7f3d0"/>
+  <text x="498" y="272" class="sec">Key Differences from pipe():</text>
+  <text x="498" y="288" class="txt">• mkfifo() creates FS entry ONLY (must call open() separately)</text>
+  <text x="498" y="303" class="txt">• Tolerate errno == EEXIST when reusing existing FIFO</text>
+  <text x="498" y="317" class="txt">• Persists after process exit until unlink() or rm</text>
+</svg>

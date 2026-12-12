@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390" width="920" height="390">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 17px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 12px; fill: #64748b; }
+      .sec { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .txt { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 11px; fill: #334155; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10.5px; font-weight: 600; fill: #0f172a; }
+      .tag { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 10px; font-weight: 700; fill: #475569; }
+      .arrow { stroke: #64748b; stroke-width: 1.8; fill: none; marker-end: url(#arr); }
+      .arrow-p { stroke: #7c3aed; stroke-width: 2; fill: none; marker-end: url(#arr-p); }
+    </style>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#64748b" />
+    </marker>
+    <marker id="arr-p" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#7c3aed" />
+    </marker>
+  </defs>
+
+  <rect width="920" height="390" rx="14" class="bg" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="30" y="36" class="title">POSIX Threads, Condition Variables &amp; Semaphore Synchronization</text>
+  <text x="30" y="55" class="subtitle">Shared process state vs. per-thread stacks (left), cond_wait queue handoff (top-right), and semaphore patterns (bottom-right)</text>
+
+  <!-- Left: Multithreaded Process Memory -->
+  <rect x="30" y="74" width="330" height="294" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5"/>
+  <text x="46" y="96" class="tag">1. MULTITHREADED PROCESS RESOURCES</text>
+
+  <rect x="46" y="110" width="298" height="104" rx="8" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.3"/>
+  <text x="58" y="130" class="sec">Shared Across All Threads</text>
+  <text x="58" y="148" class="txt">• Code (Text) &amp; Process Signal Handlers</text>
+  <text x="58" y="165" class="txt">• Global / Static Data &amp; Heap (malloc)</text>
+  <text x="58" y="182" class="txt">• Open File Descriptors &amp; PID</text>
+  <text x="58" y="199" class="mono">→ Direct shared-memory comm (needs sync!)</text>
+
+  <rect x="46" y="230" width="142" height="122" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.3"/>
+  <text x="56" y="250" class="mono">Thread 1</text>
+  <text x="56" y="268" class="txt">• Own Stack</text>
+  <text x="56" y="285" class="txt">• Own PC / Regs</text>
+  <text x="56" y="302" class="txt">• Own Signal Mask</text>
+  <text x="56" y="319" class="txt">• Own errno / TLS</text>
+  <text x="56" y="338" class="mono">pthread_t tid1</text>
+
+  <rect x="202" y="230" width="142" height="122" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.3"/>
+  <text x="212" y="250" class="mono">Thread 2</text>
+  <text x="212" y="268" class="txt">• Own Stack</text>
+  <text x="212" y="285" class="txt">• Own PC / Regs</text>
+  <text x="212" y="302" class="txt">• Own Signal Mask</text>
+  <text x="212" y="319" class="txt">• Own errno / TLS</text>
+  <text x="212" y="338" class="mono">pthread_t tid2</text>
+
+  <!-- Top-Right: Mutex & Condition Variable Handoff -->
+  <rect x="380" y="74" width="510" height="148" rx="10" fill="#ecfeff" stroke="#06b6d4" stroke-width="1.4"/>
+  <text x="396" y="96" class="tag">2. MUTEX + CONDITION VARIABLE QUEUE HANDOFF (Ch. 13)</text>
+
+  <rect x="396" y="110" width="142" height="62" rx="8" fill="#ffffff" stroke="#06b6d4"/>
+  <text x="406" y="129" class="mono">lock(&amp;m) + while</text>
+  <text x="406" y="146" class="txt">cond_wait(&amp;v, &amp;m)</text>
+  <text x="406" y="162" class="txt">atomically unlocks m</text>
+
+  <line x1="538" y1="141" x2="564" y2="141" class="arrow"/>
+
+  <rect x="566" y="110" width="134" height="62" rx="8" fill="#cffafe" stroke="#0891b2" stroke-width="1.4"/>
+  <text x="576" y="129" class="mono">Cond Wait Queue</text>
+  <text x="576" y="146" class="txt">Thread sleeps here</text>
+  <text x="576" y="162" class="txt">until signal/bcast</text>
+
+  <line x1="700" y1="141" x2="726" y2="141" class="arrow-p"/>
+
+  <rect x="728" y="110" width="146" height="62" rx="8" fill="#ffffff" stroke="#6366f1"/>
+  <text x="738" y="129" class="mono">Mutex Wait Queue</text>
+  <text x="738" y="146" class="txt">Reacquires lock &amp;m</text>
+  <text x="738" y="162" class="txt">re-checks while(cond)</text>
+
+  <text x="396" y="195" class="txt">Always loop while (!cond) around pthread_cond_wait() to handle spurious wakeups &amp; re-verify shared state.</text>
+  <text x="396" y="211" class="txt">pthread_* returns 0 or error code directly (never -1/errno). Use strerror(err), NOT perror().</text>
+
+  <!-- Bottom-Right: Semaphore Patterns -->
+  <rect x="380" y="238" width="510" height="130" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.4"/>
+  <text x="396" y="260" class="tag">3. SEMAPHORE PATTERNS &amp; POSIX:SEM (Ch. 14)</text>
+
+  <rect x="396" y="272" width="150" height="82" rx="8" fill="#ffffff" stroke="#10b981"/>
+  <text x="406" y="291" class="mono">Mutex / Resource</text>
+  <text x="406" y="309" class="txt">S = 1: Mutual excl.</text>
+  <text x="406" y="325" class="txt">S = N: N concurrent</text>
+  <text x="406" y="341" class="txt">wait(S) → CS → post(S)</text>
+
+  <rect x="558" y="272" width="154" height="82" rx="8" fill="#ffffff" stroke="#10b981"/>
+  <text x="568" y="291" class="mono">Ordering (A → B)</text>
+  <text x="568" y="309" class="txt">sync = 0 initially</text>
+  <text x="568" y="325" class="txt">P1: A; post(sync)</text>
+  <text x="568" y="341" class="txt">P2: wait(sync); B</text>
+
+  <rect x="724" y="272" width="150" height="82" rx="8" fill="#ffffff" stroke="#10b981"/>
+  <text x="734" y="291" class="mono">Strict Alternation</text>
+  <text x="734" y="309" class="txt">S = 1, Q = 0</text>
+  <text x="734" y="325" class="txt">P1: wait(S) A post(Q)</text>
+  <text x="734" y="341" class="txt">P2: wait(Q) B post(S)</text>
+</svg>

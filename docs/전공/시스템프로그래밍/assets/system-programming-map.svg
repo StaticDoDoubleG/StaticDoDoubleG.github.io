@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 430" width="920" height="430">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 18px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 12px; fill: #64748b; }
+      .box-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .box-sub { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 11px; fill: #334155; }
+      .box-muted { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 10.5px; fill: #64748b; }
+      .tag { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 10px; font-weight: 700; fill: #475569; }
+      .arrow { stroke: #94a3b8; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+    </style>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#94a3b8" />
+    </marker>
+  </defs>
+
+  <rect width="920" height="430" rx="14" class="bg" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="32" y="36" class="title">US6B System Programming — Concept &amp; Course Map</text>
+  <text x="32" y="56" class="subtitle">From Linux CLI &amp; C toolchains to Processes, UNIX I/O, Filesystems, Pipes/FIFOs, Signals/Timers, and POSIX Concurrency</text>
+
+  <!-- Row 1: 01 -> 02 -> 03 -> 04 -->
+  <rect x="32" y="78" width="194" height="106" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="46" y="100" class="tag">01 · LINUX ENVIRONMENT</text>
+  <text x="46" y="121" class="box-title">Shell, Perms &amp; Build</text>
+  <text x="46" y="139" class="box-sub">bash · FS · chmod · vi</text>
+  <text x="46" y="156" class="box-sub">gcc · linker · gdb · Make</text>
+  <text x="46" y="173" class="box-muted">Linux Tutorial (2 posts)</text>
+
+  <line x1="226" y1="131" x2="252" y2="131" class="arrow"/>
+
+  <rect x="254" y="78" width="194" height="106" rx="10" fill="#ecfeff" stroke="#06b6d4" stroke-width="1.5"/>
+  <text x="268" y="100" class="tag">02 · OS &amp; SAFETY</text>
+  <text x="268" y="121" class="box-title">Concurrency &amp; Safety</text>
+  <text x="268" y="139" class="box-sub">Syscall · Time Sharing · ISR</text>
+  <text x="268" y="156" class="box-sub">errno · Stack Buffer Overflow</text>
+  <text x="268" y="173" class="box-muted">Chapter 1 (2 posts)</text>
+
+  <line x1="448" y1="131" x2="474" y2="131" class="arrow"/>
+
+  <rect x="476" y="78" width="194" height="106" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="490" y="100" class="tag">03 · PROCESS CONTROL</text>
+  <text x="490" y="121" class="box-title">Processes &amp; Execution</text>
+  <text x="490" y="139" class="box-sub">Memory Image · Thread · env</text>
+  <text x="490" y="156" class="box-sub">PCB · fork · wait · exec · Fan</text>
+  <text x="490" y="173" class="box-muted">Chapters 2–3 (2 posts)</text>
+
+  <line x1="670" y1="131" x2="696" y2="131" class="arrow"/>
+
+  <rect x="698" y="78" width="190" height="106" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="712" y="100" class="tag">04 · UNIX I/O</text>
+  <text x="712" y="121" class="box-title">FD &amp; Kernel Tables</text>
+  <text x="712" y="139" class="box-sub">open · read · write · lseek</text>
+  <text x="712" y="156" class="box-sub">umask · FILE* vs FD · dup2</text>
+  <text x="712" y="173" class="box-muted">Chapter 4 (1 post)</text>
+
+  <!-- Connector Row 1 (04) -> Row 2 (05) -->
+  <path d="M 793 184 L 793 204 L 129 204 L 129 216" class="arrow"/>
+
+  <!-- Row 2: 05 -> 06 -> 07 -> 08 -->
+  <rect x="32" y="218" width="194" height="106" rx="10" fill="#f0fdf4" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="46" y="240" class="tag">05 · FILES &amp; DIRS</text>
+  <text x="46" y="261" class="box-title">Filesystem &amp; Links</text>
+  <text x="46" y="279" class="box-sub">getcwd · opendir · stat/lstat</text>
+  <text x="46" y="296" class="box-sub">Inode Ptrs · Hard vs Soft Link</text>
+  <text x="46" y="313" class="box-muted">Chapter 5 (1 post)</text>
+
+  <line x1="226" y1="271" x2="252" y2="271" class="arrow"/>
+
+  <rect x="254" y="218" width="194" height="106" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="268" y="240" class="tag">06 · SPECIAL FILES &amp; IPC</text>
+  <text x="268" y="261" class="box-title">Pipes &amp; Named FIFOs</text>
+  <text x="268" y="279" class="box-sub">pipe() · fork Inheritance</text>
+  <text x="268" y="296" class="box-sub">mkfifo · Blocking &amp; EOF</text>
+  <text x="268" y="313" class="box-muted">Chapter 6 (1 post)</text>
+
+  <line x1="448" y1="271" x2="474" y2="271" class="arrow"/>
+
+  <rect x="476" y="218" width="194" height="106" rx="10" fill="#fff1f2" stroke="#f43f5e" stroke-width="1.5"/>
+  <text x="490" y="240" class="tag">07 · SIGNALS &amp; TIMERS</text>
+  <text x="490" y="261" class="box-title">Async Control &amp; Time</text>
+  <text x="490" y="279" class="box-sub">sigprocmask · sigsuspend · AIO</text>
+  <text x="490" y="296" class="box-sub">clock_gettime · XSI/TMR Drift</text>
+  <text x="490" y="313" class="box-muted">Chapters 8–9 (2 posts)</text>
+
+  <line x1="670" y1="271" x2="696" y2="271" class="arrow"/>
+
+  <rect x="698" y="218" width="190" height="106" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5"/>
+  <text x="712" y="240" class="tag">08 · THREADS &amp; SYNC</text>
+  <text x="712" y="261" class="box-title">Pthreads &amp; Sync</text>
+  <text x="712" y="279" class="box-sub">pthread_create/join · Cancel</text>
+  <text x="712" y="296" class="box-sub">Mutex · CondVar · RW · Sem</text>
+  <text x="712" y="313" class="box-muted">Chapters 12–14 (3 posts)</text>
+
+  <!-- Row 3: 99 Labs & Future Extensibility -->
+  <rect x="32" y="344" width="600" height="66" rx="10" fill="#fefce8" stroke="#eab308" stroke-width="1.5"/>
+  <text x="48" y="366" class="tag">99 · HANDS-ON LABS &amp; ASSIGNMENTS</text>
+  <text x="48" y="385" class="box-sub">HW1 &amp; EX: Linux C Setup, Header/Multi-file Build  ·  HW2 &amp; HW3: Multi-process Prime Search (fork Fan · stat · pread) &amp; Pipe IPC</text>
+  <text x="48" y="401" class="box-muted">Applied system programming records (2 posts)</text>
+
+  <rect x="652" y="344" width="236" height="66" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <text x="668" y="366" class="tag">09+ · FUTURE SLOTS</text>
+  <text x="668" y="385" class="box-muted">Extensible for Ch. 15+ IPC,</text>
+  <text x="668" y="400" class="box-muted">Network Sockets &amp; new HWs</text>
+</svg>

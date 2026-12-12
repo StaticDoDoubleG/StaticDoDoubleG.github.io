@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 350" width="900" height="350">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 17px; font-weight: 700; fill: #0f172a; }
+      .sub { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 12px; fill: #64748b; }
+      .h { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .p { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 11px; fill: #334155; }
+    </style>
+  </defs>
+
+  <rect width="900" height="350" rx="14" class="bg" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="28" y="36" class="title">Trustworthy &amp; Scalable AI — Six Pillars of Real-World Deployment</text>
+  <text x="28" y="55" class="sub">High benchmark accuracy is not enough: AI must be explainable, private, fair, secure, truthful, and operable.</text>
+
+  <!-- Row 1 -->
+  <rect x="28" y="76" width="266" height="114" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.4"/>
+  <text x="44" y="100" class="h">Explainable AI (XAI)</text>
+  <text x="44" y="122" class="p">• Ante-hoc: Concept Bottleneck (CBM)</text>
+  <text x="44" y="140" class="p">• Post-hoc: Grad-CAM, LIME, SHAP</text>
+  <text x="44" y="158" class="p">• Generative: Circuit Analysis</text>
+  <text x="44" y="176" class="p">• Also audits bias (Cow vs Camel)</text>
+
+  <rect x="316" y="76" width="268" height="114" rx="10" fill="#ecfeff" stroke="#06b6d4" stroke-width="1.4"/>
+  <text x="332" y="100" class="h">Privacy &amp; Fairness</text>
+  <text x="332" y="122" class="p">• Memorization &amp; Machine Unlearning</text>
+  <text x="332" y="140" class="p">• Differential Privacy (ε-budget)</text>
+  <text x="332" y="158" class="p">• Group / Individual / Counterfactual</text>
+  <text x="332" y="176" class="p">• Mitigating spurious correlations</text>
+
+  <rect x="606" y="76" width="266" height="114" rx="10" fill="#fff1f2" stroke="#f43f5e" stroke-width="1.4"/>
+  <text x="622" y="100" class="h">Security &amp; Adversarial ML</text>
+  <text x="622" y="122" class="p">• Evasion (FGSM), Poisoning, Extraction</text>
+  <text x="622" y="140" class="p">• Prompt Injection &amp; Jailbreak</text>
+  <text x="622" y="158" class="p">• Proactive: Sanitization, Adv Training</text>
+  <text x="622" y="176" class="p">• Reactive: Squeezing, Red Teaming</text>
+
+  <!-- Row 2 -->
+  <rect x="28" y="210" width="266" height="116" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="44" y="234" class="h">Output Safety &amp; Integrity</text>
+  <text x="44" y="256" class="p">• LLM Hallucination → RAG &amp; Conflict</text>
+  <text x="44" y="274" class="p">• VLM Bias → Visual Grounding, VCD</text>
+  <text x="44" y="292" class="p">• Sycophancy → Verifier &amp; Reward Fix</text>
+  <text x="44" y="310" class="p">• DeepFakes → Watermarking (DCT/Green)</text>
+
+  <rect x="316" y="210" width="268" height="116" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.4"/>
+  <text x="332" y="234" class="h">Compression &amp; Test-Time Scale</text>
+  <text x="332" y="256" class="p">• Quantization (FP32 → INT8 → FP4)</text>
+  <text x="332" y="274" class="p">• Pruning (Structured vs Unstructured)</text>
+  <text x="332" y="292" class="p">• Knowledge Distillation (Teacher→Student)</text>
+  <text x="332" y="310" class="p">• Test-Time: CoT, Best-of-N, PRM/MCTS</text>
+
+  <rect x="606" y="210" width="266" height="116" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="1.4"/>
+  <text x="622" y="234" class="h">Hardware &amp; Sovereign AI</text>
+  <text x="622" y="256" class="p">• GPU (CUDA) vs TPU (Matrix) vs LPU (SRAM)</text>
+  <text x="622" y="274" class="p">• Cloud (Elastic) vs On-Prem (Control)</text>
+  <text x="622" y="292" class="p">• Data Residency &amp; Model Governance</text>
+  <text x="622" y="310" class="p">• Sovereign AI Infrastructure Control</text>
+</svg>

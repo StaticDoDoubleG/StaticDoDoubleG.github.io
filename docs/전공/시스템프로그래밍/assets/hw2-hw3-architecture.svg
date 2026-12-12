@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390" width="920" height="390">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 17px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 12px; fill: #64748b; }
+      .sec { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .txt { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 11px; fill: #334155; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; font-weight: 600; fill: #0f172a; }
+      .tag { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 10px; font-weight: 700; fill: #475569; }
+      .arrow { stroke: #64748b; stroke-width: 1.8; fill: none; marker-end: url(#arr); }
+      .arrow-grn { stroke: #059669; stroke-width: 2; fill: none; marker-end: url(#arr-g); }
+      .arrow-ind { stroke: #4f46e5; stroke-width: 2; fill: none; marker-end: url(#arr-i); }
+    </style>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#64748b" />
+    </marker>
+    <marker id="arr-g" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#059669" />
+    </marker>
+    <marker id="arr-i" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#4f46e5" />
+    </marker>
+  </defs>
+
+  <rect width="920" height="390" rx="14" class="bg" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="30" y="36" class="title">HW2 &amp; HW3 Architecture — Concurrent File Partitioning &amp; Pipe IPC</text>
+  <text x="30" y="55" class="subtitle">Delimiter-safe range split across N = 4 fan workers on numbers.txt (3,459,206 B · 500,000 numbers · 39,159 primes)</text>
+
+  <!-- Top: Input file partitioning -->
+  <rect x="30" y="76" width="860" height="76" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="46" y="96" class="tag">1. INPUT FILE PARTITIONING VIA stat() + adjust() DELIMITER ALIGNMENT (N = 4)</text>
+
+  <rect x="46" y="106" width="204" height="34" rx="5" fill="#e0e7ff" stroke="#6366f1"/>
+  <text x="56" y="121" class="mono">[0, 864804)</text>
+  <text x="56" y="135" class="txt">125,000 nums · 9,780 primes</text>
+
+  <rect x="254" y="106" width="204" height="34" rx="5" fill="#cffafe" stroke="#06b6d4"/>
+  <text x="264" y="121" class="mono">[864804, 1729602)</text>
+  <text x="264" y="135" class="txt">125,004 nums · 9,917 primes</text>
+
+  <rect x="462" y="106" width="204" height="34" rx="5" fill="#d1fae5" stroke="#10b981"/>
+  <text x="472" y="121" class="mono">[1729602, 2594403)</text>
+  <text x="472" y="135" class="txt">124,976 nums · 9,739 primes</text>
+
+  <rect x="670" y="106" width="204" height="34" rx="5" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="680" y="121" class="mono">[2594403, 3459206)</text>
+  <text x="680" y="135" class="txt">125,020 nums · 9,723 primes</text>
+
+  <!-- Arrows down to 4 workers -->
+  <line x1="148" y1="140" x2="148" y2="176" class="arrow"/>
+  <line x1="356" y1="140" x2="356" y2="176" class="arrow"/>
+  <line x1="564" y1="140" x2="564" y2="176" class="arrow"/>
+  <line x1="772" y1="140" x2="772" y2="176" class="arrow"/>
+
+  <!-- Workers row -->
+  <rect x="46" y="178" width="204" height="66" rx="8" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="58" y="198" class="mono">Child 0 (fork fan)</text>
+  <text x="58" y="215" class="txt">open() + pread() chunk</text>
+  <text x="58" y="232" class="txt">close(fd[0]) · write(fd[1], 8B)</text>
+
+  <rect x="254" y="178" width="204" height="66" rx="8" fill="#ffffff" stroke="#06b6d4" stroke-width="1.5"/>
+  <text x="266" y="198" class="mono">Child 1 (fork fan)</text>
+  <text x="266" y="215" class="txt">open() + pread() chunk</text>
+  <text x="266" y="232" class="txt">close(fd[0]) · write(fd[1], 8B)</text>
+
+  <rect x="462" y="178" width="204" height="66" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.5"/>
+  <text x="474" y="198" class="mono">Child 2 (fork fan)</text>
+  <text x="474" y="215" class="txt">open() + pread() chunk</text>
+  <text x="474" y="232" class="txt">close(fd[0]) · write(fd[1], 8B)</text>
+
+  <rect x="670" y="178" width="204" height="66" rx="8" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="682" y="198" class="mono">Child 3 (fork fan)</text>
+  <text x="682" y="215" class="txt">open() + pread() chunk</text>
+  <text x="682" y="232" class="txt">close(fd[0]) · write(fd[1], 8B)</text>
+
+  <!-- Arrows into Shared Pipe -->
+  <path d="M 148 244 L 148 286 L 236 286" class="arrow-grn"/>
+  <path d="M 356 244 L 356 270" class="arrow-grn"/>
+  <path d="M 564 244 L 564 270" class="arrow-grn"/>
+  <path d="M 772 244 L 772 286 L 598 286" class="arrow-grn"/>
+
+  <!-- Shared Kernel Pipe -->
+  <rect x="238" y="272" width="358" height="46" rx="23" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="260" y="292" class="mono">Kernel Pipe (fd[1] → fd[0])</text>
+  <text x="260" y="308" class="txt">8-byte long writes ≤ PIPE_BUF (4096 B) ⇒ atomic</text>
+
+  <!-- Arrow from Pipe to Parent -->
+  <line x1="417" y1="318" x2="417" y2="334" class="arrow-ind"/>
+
+  <!-- Parent Process Aggregator -->
+  <rect x="110" y="336" width="700" height="40" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6"/>
+  <text x="128" y="360" class="mono">Parent: close(fd[1]) → loop N× { wait(&amp;status); read(fd[0], &amp;val, 8); total += val; } → Total = 39,159 primes</text>
+</svg>

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 350" width="880" height="350">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 16px; font-weight: 700; fill: #0f172a; }
+      .sub { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 12px; fill: #64748b; }
+      .h { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 12.5px; font-weight: 700; fill: #0f172a; }
+      .lbl { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 11.5px; fill: #1e293b; }
+      .val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 700; fill: #0f172a; }
+      .axis { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; fill: #64748b; }
+    </style>
+  </defs>
+
+  <rect width="880" height="350" rx="14" class="bg" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="28" y="34" class="title">ASN5 Pendulum World Model — Ablation Results (3-Seed Mean)</text>
+  <text x="28" y="54" class="sub">Control score (higher is better) vs H=30 rollout angle MAE (lower is better); data coverage and rollout loss are complementary</text>
+
+  <!-- Left Panel: Control Score (0 to 80, width 240px -> 3px per point, x=155..395) -->
+  <text x="28" y="88" class="h">Control Score (0–100, ↑ better)</text>
+  <line x1="155" y1="102" x2="155" y2="282" stroke="#cbd5e1" stroke-width="1.2"/>
+  <line x1="215" y1="102" x2="215" y2="282" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="275" y1="102" x2="275" y2="282" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="335" y1="102" x2="335" y2="282" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="395" y1="102" x2="395" y2="282" stroke="#f1f5f9" stroke-width="1"/>
+
+  <text x="155" y="298" class="axis" text-anchor="middle">0</text>
+  <text x="215" y="298" class="axis" text-anchor="middle">20</text>
+  <text x="275" y="298" class="axis" text-anchor="middle">40</text>
+  <text x="335" y="298" class="axis" text-anchor="middle">60</text>
+  <text x="395" y="298" class="axis" text-anchor="middle">80</text>
+
+  <!-- starter: 2.29 -> 7px -->
+  <text x="145" y="132" class="lbl" text-anchor="end">starter</text>
+  <rect x="155" y="116" width="7" height="24" rx="4" fill="#94a3b8"/>
+  <text x="170" y="132" class="val">2.29</text>
+
+  <!-- collection_only: 0.00 -> 2px marker -->
+  <text x="145" y="176" class="lbl" text-anchor="end">collection_only</text>
+  <rect x="155" y="160" width="2" height="24" rx="1" fill="#ef4444"/>
+  <text x="166" y="176" class="val" fill="#b91c1c">0.00</text>
+
+  <!-- loss_only: 5.15 -> 15px -->
+  <text x="145" y="220" class="lbl" text-anchor="end">loss_only</text>
+  <rect x="155" y="204" width="15" height="24" rx="4" fill="#f59e0b"/>
+  <text x="178" y="220" class="val">5.15</text>
+
+  <!-- both: 64.34 -> 193px -->
+  <text x="145" y="264" class="lbl" text-anchor="end" font-weight="700">both</text>
+  <rect x="155" y="248" width="193" height="24" rx="4" fill="#10b981"/>
+  <text x="356" y="264" class="val" fill="#065f46">64.34</text>
+
+  <!-- Divider -->
+  <line x1="446" y1="78" x2="446" y2="306" stroke="#e2e8f0" stroke-width="1.2"/>
+
+  <!-- Right Panel: H=30 Angle MAE (0 to 1.8 rad, width 252px -> 140px per rad, x=565..817) -->
+  <text x="470" y="88" class="h">H=30 Angle MAE (rad, ↓ better)</text>
+  <line x1="565" y1="102" x2="565" y2="282" stroke="#cbd5e1" stroke-width="1.2"/>
+  <line x1="635" y1="102" x2="635" y2="282" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="705" y1="102" x2="705" y2="282" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="775" y1="102" x2="775" y2="282" stroke="#f1f5f9" stroke-width="1"/>
+
+  <text x="565" y="298" class="axis" text-anchor="middle">0.0</text>
+  <text x="635" y="298" class="axis" text-anchor="middle">0.5</text>
+  <text x="705" y="298" class="axis" text-anchor="middle">1.0</text>
+  <text x="775" y="298" class="axis" text-anchor="middle">1.5</text>
+
+  <!-- starter: 0.6604 -> 92px -->
+  <text x="555" y="132" class="lbl" text-anchor="end">starter</text>
+  <rect x="565" y="116" width="92" height="24" rx="4" fill="#94a3b8"/>
+  <text x="665" y="132" class="val">0.6604</text>
+
+  <!-- collection_only: 1.5918 -> 223px -->
+  <text x="555" y="176" class="lbl" text-anchor="end">collection_only</text>
+  <rect x="565" y="160" width="223" height="24" rx="4" fill="#ef4444"/>
+  <text x="796" y="176" class="val" fill="#b91c1c">1.5918</text>
+
+  <!-- loss_only: 0.6225 -> 87px -->
+  <text x="555" y="220" class="lbl" text-anchor="end">loss_only</text>
+  <rect x="565" y="204" width="87" height="24" rx="4" fill="#f59e0b"/>
+  <text x="660" y="220" class="val">0.6225</text>
+
+  <!-- both: 0.0692 -> 10px -->
+  <text x="555" y="264" class="lbl" text-anchor="end" font-weight="700">both</text>
+  <rect x="565" y="248" width="10" height="24" rx="4" fill="#10b981"/>
+  <text x="583" y="264" class="val" fill="#065f46">0.0692 rad (vel MAE 0.1311)</text>
+
+  <!-- Footer Note -->
+  <text x="28" y="330" class="sub">Budget: 4,028 / 5,000 credits · Stored: 2,000 / 2,000 observations · Both reduces H=30 angle MAE by ~9.5x vs starter</text>
+</svg>

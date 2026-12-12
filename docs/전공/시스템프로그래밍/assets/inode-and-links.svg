@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390" width="920" height="390">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 17px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 12px; fill: #64748b; }
+      .sec { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .txt { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 11px; fill: #334155; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; font-weight: 600; fill: #0f172a; }
+      .tag { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 10px; font-weight: 700; fill: #475569; }
+      .arrow { stroke: #64748b; stroke-width: 1.8; fill: none; marker-end: url(#arr); }
+      .arrow-grn { stroke: #16a34a; stroke-width: 2; fill: none; marker-end: url(#arr-g); }
+      .arrow-amb { stroke: #d97706; stroke-width: 2; stroke-dasharray: 5,3; fill: none; marker-end: url(#arr-a); }
+    </style>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#64748b" />
+    </marker>
+    <marker id="arr-g" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#16a34a" />
+    </marker>
+    <marker id="arr-a" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#d97706" />
+    </marker>
+  </defs>
+
+  <rect width="920" height="390" rx="14" class="bg" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="30" y="36" class="title">UNIX Inode Structure &amp; Hard Link vs. Symbolic Link</text>
+  <text x="30" y="55" class="subtitle">Multi-level block pointers (128 B inode · 8 KB block) on left; inode sharing vs. pathname indirection on right</text>
+
+  <!-- Left panel: Inode Structure -->
+  <rect x="30" y="74" width="420" height="292" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="46" y="96" class="tag">1. INODE MULTI-LEVEL BLOCK POINTERS (128 B INODE)</text>
+
+  <rect x="46" y="108" width="168" height="62" rx="6" fill="#eef2ff" stroke="#6366f1" stroke-width="1.4"/>
+  <text x="58" y="128" class="sec">Metadata (68 B)</text>
+  <text x="58" y="145" class="txt">mode, uid/gid, size, nlink</text>
+  <text x="58" y="160" class="txt">atime / mtime / ctime</text>
+
+  <rect x="46" y="176" width="168" height="44" rx="6" fill="#dcfce7" stroke="#22c55e" stroke-width="1.4"/>
+  <text x="58" y="195" class="mono">12 Direct Ptrs (48 B)</text>
+  <text x="58" y="211" class="txt">12 × 8 KB = 96 KB</text>
+
+  <rect x="46" y="226" width="168" height="40" rx="6" fill="#ecfeff" stroke="#06b6d4" stroke-width="1.4"/>
+  <text x="58" y="244" class="mono">Single Indirect (4 B)</text>
+  <text x="58" y="259" class="txt">2,048 × 8 KB = 16 MB</text>
+
+  <rect x="46" y="272" width="168" height="40" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="58" y="290" class="mono">Double Indirect (4 B)</text>
+  <text x="58" y="305" class="txt">2,048² × 8 KB = 32 GB</text>
+
+  <rect x="46" y="318" width="168" height="36" rx="6" fill="#ffe4e6" stroke="#f43f5e" stroke-width="1.4"/>
+  <text x="58" y="335" class="mono">Triple Indirect (4 B)</text>
+  <text x="58" y="349" class="txt">2,048³ × 8 KB = 64 TB</text>
+
+  <!-- Right side of left panel: Data / Ptr Blocks -->
+  <rect x="262" y="176" width="170" height="44" rx="6" fill="#ffffff" stroke="#22c55e" stroke-width="1.2"/>
+  <text x="274" y="196" class="mono">Data Blocks (8 KB)</text>
+  <text x="274" y="211" class="txt">Direct file payload</text>
+
+  <rect x="262" y="228" width="76" height="36" rx="5" fill="#ffffff" stroke="#06b6d4"/>
+  <text x="270" y="245" class="txt">Ptr Block</text>
+  <text x="270" y="258" class="txt">(2048 ptrs)</text>
+  <rect x="362" y="228" width="70" height="36" rx="5" fill="#ffffff" stroke="#22c55e"/>
+  <text x="372" y="250" class="txt">Data Blk</text>
+
+  <rect x="262" y="274" width="60" height="36" rx="5" fill="#ffffff" stroke="#f59e0b"/>
+  <text x="272" y="296" class="txt">L1 Ptr</text>
+  <rect x="336" y="274" width="44" height="36" rx="5" fill="#ffffff" stroke="#06b6d4"/>
+  <text x="345" y="296" class="txt">L2</text>
+  <rect x="392" y="274" width="40" height="36" rx="5" fill="#ffffff" stroke="#22c55e"/>
+  <text x="398" y="296" class="txt">Data</text>
+
+  <rect x="262" y="318" width="170" height="36" rx="5" fill="#fff1f2" stroke="#f43f5e" stroke-dasharray="4,3"/>
+  <text x="272" y="340" class="txt">L1 → L2 → L3 → Data Blk</text>
+
+  <line x1="214" y1="198" x2="260" y2="198" class="arrow"/>
+  <line x1="214" y1="246" x2="260" y2="246" class="arrow"/>
+  <line x1="338" y1="246" x2="360" y2="246" class="arrow"/>
+  <line x1="214" y1="292" x2="260" y2="292" class="arrow"/>
+  <line x1="322" y1="292" x2="334" y2="292" class="arrow"/>
+  <line x1="380" y1="292" x2="390" y2="292" class="arrow"/>
+  <line x1="214" y1="336" x2="260" y2="336" class="arrow"/>
+
+  <!-- Right panel: Hard Link vs Symbolic Link -->
+  <rect x="470" y="74" width="420" height="292" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="486" y="96" class="tag">2. HARD LINK vs. SYMBOLIC LINK (temp.c DEMO)</text>
+
+  <!-- Directory Entries -->
+  <rect x="486" y="114" width="146" height="148" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+  <text x="498" y="134" class="sec">Directory Entries</text>
+  <rect x="496" y="144" width="126" height="30" rx="4" fill="#dcfce7" stroke="#22c55e"/>
+  <text x="504" y="163" class="mono">temp.c  → #1234</text>
+  <rect x="496" y="182" width="126" height="30" rx="4" fill="#dcfce7" stroke="#22c55e"/>
+  <text x="504" y="201" class="mono">temp2.c → #1234</text>
+  <rect x="496" y="220" width="126" height="30" rx="4" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="504" y="239" class="mono">tempsym → #5678</text>
+
+  <!-- Inode #1234 -->
+  <rect x="684" y="118" width="188" height="82" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
+  <text x="696" y="138" class="mono">Inode #1234 (regular)</text>
+  <text x="696" y="156" class="txt">st_nlink = 2 (temp.c, temp2.c)</text>
+  <text x="696" y="173" class="txt">Data: original C source</text>
+  <text x="696" y="190" class="txt">Survives rm temp.c (nlink→1)</text>
+
+  <!-- Inode #5678 -->
+  <rect x="684" y="214" width="188" height="66" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+  <text x="696" y="234" class="mono">Inode #5678 (symlink)</text>
+  <text x="696" y="252" class="txt">Data stores path: "temp.c"</text>
+  <text x="696" y="268" class="txt">Dangles if temp.c is removed!</text>
+
+  <line x1="622" y1="159" x2="682" y2="148" class="arrow-grn"/>
+  <line x1="622" y1="197" x2="682" y2="174" class="arrow-grn"/>
+  <line x1="622" y1="235" x2="682" y2="244" class="arrow-amb"/>
+  <path d="M 778 214 L 778 202" class="arrow-amb"/>
+
+  <!-- Bottom note -->
+  <rect x="486" y="294" width="386" height="58" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+  <text x="498" y="313" class="sec">After rm temp.c &amp; recreating a new temp.c (#9999):</text>
+  <text x="498" y="330" class="txt">• temp2.c (hard link) still reads OLD inode #1234.</text>
+  <text x="498" y="345" class="txt">• tempsym.c (symlink) resolves path "temp.c" → connects to NEW #9999!</text>
+</svg>

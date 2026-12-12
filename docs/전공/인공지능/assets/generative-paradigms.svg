@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" width="900" height="360">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 17px; font-weight: 700; fill: #0f172a; }
+      .sub { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 12px; fill: #64748b; }
+      .h { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .p { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 11px; fill: #334155; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; fill: #1e293b; }
+    </style>
+  </defs>
+
+  <rect width="900" height="360" rx="14" class="bg" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="28" y="36" class="title">Evolution of Generative Paradigms — From p(x) to Convergence</text>
+  <text x="28" y="55" class="sub">Goal: Learn p_θ(x) ≈ p_data(x). Boundaries between Autoregressive and Diffusion are dissolving.</text>
+
+  <!-- Row 1: Classical -->
+  <rect x="28" y="76" width="265" height="118" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+  <text x="44" y="100" class="h">1. VAE (Explicit Density)</text>
+  <text x="44" y="120" class="mono">Maximize ELBO = Recon − KL(q‖p)</text>
+  <text x="44" y="140" class="p">• Reparameterization: z = μ + σ ⊙ ε</text>
+  <text x="44" y="158" class="p">• Smooth latent space, stable training</text>
+  <text x="44" y="176" class="p">• Trade-off: Gaussian prior → blurry outputs</text>
+
+  <rect x="314" y="76" width="265" height="118" rx="10" fill="#fff7ed" stroke="#fb923c" stroke-width="1.4"/>
+  <text x="330" y="100" class="h">2. GAN (Implicit Density)</text>
+  <text x="330" y="120" class="mono">min_G max_D E[log D(x)]+E[log(1−D(G(z)))]</text>
+  <text x="330" y="140" class="p">• Learnable loss via Discriminator</text>
+  <text x="330" y="158" class="p">• Multi-modal &amp; sharp samples</text>
+  <text x="330" y="176" class="p">• Trade-off: Unstable training, mode collapse</text>
+
+  <rect x="600" y="76" width="272" height="118" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.4"/>
+  <text x="616" y="100" class="h">3. Diffusion (DDPM · LDM · DiT)</text>
+  <text x="616" y="120" class="mono">L = E[ ‖ε − ε_θ(z_t, t, c)‖² ]</text>
+  <text x="616" y="140" class="p">• LDM: Denoise inside VAE latent space</text>
+  <text x="616" y="158" class="p">• Control: CFG (text) + ControlNet (pose/edge)</text>
+  <text x="616" y="176" class="p">• Trade-off: Curved SDE path, many steps</text>
+
+  <!-- Row 2: Next-Gen -->
+  <rect x="28" y="214" width="265" height="122" rx="10" fill="#ecfeff" stroke="#06b6d4" stroke-width="1.4"/>
+  <text x="44" y="238" class="h">4. Flow Matching (Straight ODE)</text>
+  <text x="44" y="258" class="mono">dx/dt = v_θ(x_t, t),  x_t=(1−t)x₀+tx₁</text>
+  <text x="44" y="278" class="p">• Learn velocity field along straight path</text>
+  <text x="44" y="296" class="p">• Fewer ODE solver steps vs curved SDE</text>
+  <text x="44" y="314" class="p">• Same DiT / CFG / ControlNet ecosystem</text>
+
+  <rect x="314" y="214" width="265" height="122" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.4"/>
+  <text x="330" y="238" class="h">5. VAR (Image as Scale-wise AR)</text>
+  <text x="330" y="258" class="mono">1×1 → 4×4 → … → 256×256</text>
+  <text x="330" y="278" class="p">• Next-scale prediction (coarse-to-fine)</text>
+  <text x="330" y="296" class="p">• Predictable Transformer scaling laws</text>
+  <text x="330" y="314" class="p">• Zero-shot in-painting / out-painting</text>
+
+  <rect x="600" y="214" width="272" height="122" rx="10" fill="#fdf4ff" stroke="#c026d3" stroke-width="1.4"/>
+  <text x="616" y="238" class="h">6. LLaDA &amp; Spatio-Temporal Video</text>
+  <text x="616" y="258" class="mono">[MASK] Diffusion + 3D Latent (W×H×T)</text>
+  <text x="616" y="278" class="p">• LLaDA: Parallel non-causal text denoising</text>
+  <text x="616" y="296" class="p">• Video: Joint denoising for temporal consistency</text>
+  <text x="616" y="314" class="p">• Convergence: Unified Multimodal Transformer</text>
+</svg>

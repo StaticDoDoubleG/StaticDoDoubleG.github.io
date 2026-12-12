@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 375" width="920" height="375">
+  <defs>
+    <style>
+      .bg { fill: #ffffff; }
+      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 17px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 12px; fill: #64748b; }
+      .sec { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 13px; font-weight: 700; fill: #0f172a; }
+      .txt { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 11px; fill: #334155; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10.5px; font-weight: 600; fill: #0f172a; }
+      .tag { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 10px; font-weight: 700; fill: #475569; }
+      .warn { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 10.5px; font-weight: 700; fill: #be123c; }
+      .ok { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif; font-size: 10.5px; font-weight: 700; fill: #047857; }
+      .arrow { stroke: #64748b; stroke-width: 1.8; fill: none; marker-end: url(#arr); }
+      .arrow-r { stroke: #e11d48; stroke-width: 2; fill: none; marker-end: url(#arr-r); }
+    </style>
+    <marker id="arr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#64748b" />
+    </marker>
+    <marker id="arr-r" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#e11d48" />
+    </marker>
+  </defs>
+
+  <rect width="920" height="375" rx="14" class="bg" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="30" y="36" class="title">Signal Delivery Lifecycle &amp; Periodic Timer Drift Control</text>
+  <text x="30" y="55" class="subtitle">How signal masks hold pending signals for sigsuspend/sigwait (top) and how TIMER_ABSTIME bounds timer drift (bottom)</text>
+
+  <!-- Top Panel: Signal Lifecycle -->
+  <rect x="30" y="74" width="860" height="136" rx="10" fill="#fff1f2" stroke="#f43f5e" stroke-width="1.4"/>
+  <text x="46" y="95" class="tag">1. SIGNAL LIFECYCLE: GENERATION → MASKING (PENDING) → DELIVERY / CONSUMPTION</text>
+
+  <rect x="46" y="110" width="154" height="62" rx="8" fill="#ffffff" stroke="#f43f5e"/>
+  <text x="58" y="130" class="mono">1. Generation</text>
+  <text x="58" y="147" class="txt">kill / raise / alarm</text>
+  <text x="58" y="162" class="txt">Ctrl+C / timer / AIO</text>
+
+  <line x1="200" y1="141" x2="232" y2="141" class="arrow-r"/>
+
+  <rect x="234" y="110" width="188" height="62" rx="8" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="246" y="130" class="mono">2. Pending Set &amp; Mask</text>
+  <text x="246" y="147" class="txt">sigprocmask(SIG_BLOCK)</text>
+  <text x="246" y="162" class="txt">Blocked = queued, NOT lost</text>
+
+  <line x1="422" y1="128" x2="462" y2="128" class="arrow"/>
+  <line x1="422" y1="156" x2="462" y2="156" class="arrow"/>
+
+  <rect x="464" y="106" width="196" height="44" rx="6" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="476" y="124" class="mono">sigsuspend(&amp;unblock)</text>
+  <text x="476" y="140" class="txt">Atomic unmask + sleep → handler</text>
+
+  <rect x="464" y="156" width="196" height="44" rx="6" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="476" y="174" class="mono">sigwait(&amp;set, &amp;signo)</text>
+  <text x="476" y="190" class="txt">Consumes pending · no handler!</text>
+
+  <line x1="660" y1="128" x2="690" y2="128" class="arrow"/>
+  <rect x="692" y="106" width="182" height="94" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="704" y="126" class="sec">Handler Safety Rules</text>
+  <text x="704" y="144" class="txt">• volatile sig_atomic_t</text>
+  <text x="704" y="160" class="txt">• Save &amp; restore errno</text>
+  <text x="704" y="176" class="txt">• Async-signal-safe only</text>
+  <text x="704" y="191" class="txt">• Restart on EINTR</text>
+
+  <!-- Bottom Panel: Timer Drift -->
+  <rect x="30" y="226" width="860" height="130" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="46" y="247" class="tag">2. PERIODIC TIMER DRIFT (DESIRED PERIOD = 22 ms ON 10 ms CLOCK RESOLUTION)</text>
+
+  <!-- Relative Timer Timeline -->
+  <text x="46" y="274" class="warn">Relative Reset (Unbounded Drift):</text>
+  <line x1="258" y1="270" x2="854" y2="270" stroke="#94a3b8" stroke-width="2"/>
+  <circle cx="258" cy="270" r="4" fill="#0f172a"/>
+  <text x="252" y="288" class="mono">0</text>
+  <circle cx="438" cy="270" r="5" fill="#e11d48"/>
+  <text x="408" y="288" class="warn">30 (+8ms)</text>
+  <circle cx="618" cy="270" r="5" fill="#e11d48"/>
+  <text x="584" y="288" class="warn">60 (+16ms)</text>
+  <circle cx="798" cy="270" r="5" fill="#e11d48"/>
+  <text x="762" y="288" class="warn">90 (+24ms!)</text>
+  <text x="328" y="263" class="txt">+22 → 30</text>
+  <text x="502" y="263" class="txt">+22=52 → 60</text>
+  <text x="682" y="263" class="txt">+22=82 → 90</text>
+
+  <!-- Absolute Timer Timeline -->
+  <text x="46" y="328" class="ok">TIMER_ABSTIME (Bounded Drift):</text>
+  <line x1="258" y1="324" x2="854" y2="324" stroke="#94a3b8" stroke-width="2"/>
+  <circle cx="258" cy="324" r="4" fill="#0f172a"/>
+  <text x="252" y="342" class="mono">0</text>
+  <circle cx="438" cy="324" r="5" fill="#059669"/>
+  <text x="408" y="342" class="ok">30 (T=22)</text>
+  <circle cx="558" cy="324" r="5" fill="#059669"/>
+  <text x="528" y="342" class="ok">50 (T=44)</text>
+  <circle cx="678" cy="324" r="5" fill="#059669"/>
+  <text x="648" y="342" class="ok">70 (T=66)</text>
+  <circle cx="798" cy="324" r="5" fill="#059669"/>
+  <text x="768" y="342" class="ok">90 (T=88)</text>
+  <text x="310" y="317" class="txt">target 22</text>
+  <text x="470" y="317" class="txt">next T=44 (+6ms)</text>
+  <text x="596" y="317" class="txt">T=66 (+4ms)</text>
+  <text x="716" y="317" class="txt">T=88 (+2ms)</text>
+</svg>
