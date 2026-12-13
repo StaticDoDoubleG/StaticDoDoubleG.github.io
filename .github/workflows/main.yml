@@ -25,8 +25,14 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 22
+      - name: Install build tools
+        # marked renders each post into its own page (p/...) for search engines and link previews.
+        # Installed outside the site folder so node_modules is not published.
+        run: npm install --prefix "$RUNNER_TEMP/build-deps" --no-audit --no-fund marked@18.4.1
       - name: Build static assets
+        env:
+          BUILD_DEPS: ${{ runner.temp }}/build-deps/node_modules
         run: |
           node ghp_build.js
       - name: Setup Pages
