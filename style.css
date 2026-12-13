@@ -406,6 +406,9 @@ body:has(md-dialog[open]) .sidebar {
   max-width: 1000px;
   margin: 0; /* Left aligned, no centering */
   line-height: 1.6;
+  /* Korean: break lines between words (eojeol), not in the middle of a word */
+  word-break: keep-all;
+  overflow-wrap: break-word;
   font-size: 16px;
   color: color-mix(in srgb, var(--md-sys-color-on-surface) 85%, var(--md-sys-color-surface));
   animation: fadeIn 0.4s ease;
@@ -757,7 +760,8 @@ md-outlined-select::part(menu) {
   }
 }
 
-* { font-family: 'General', 'Roboto', system-ui, sans-serif !important; }
+/* Site font everywhere except KaTeX math, which keeps its own math fonts (KaTeX_Main, KaTeX_Math, ...) */
+*:where(:not(.katex, .katex *)) { font-family: 'General', 'Roboto', system-ui, sans-serif !important; }
 
 :root { --md-sys-typescale-body-large-font: 'General', 'Roboto', system-ui, sans-serif !important; --md-sys-typescale-label-large-font: 'General', 'Roboto', system-ui, sans-serif !important; --md-sys-typescale-title-large-font: 'General', 'Roboto', system-ui, sans-serif !important; --md-sys-typescale-headline-small-font: 'General', 'Roboto', system-ui, sans-serif !important; }
 

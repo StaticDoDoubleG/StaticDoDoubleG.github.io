@@ -3,8 +3,30 @@ import { themeFromSourceColor, applyTheme, argbFromHex } from "https://esm.run/@
 document.addEventListener('DOMContentLoaded', () => {
     // Enable KaTeX support in marked.js
     if (typeof markedKatex !== 'undefined') {
-        marked.use(markedKatex({ throwOnError: false }));
+        // nonStandard: render $x$ even when a Korean particle follows it directly (e.g. $t$의)
+        marked.use(markedKatex({ throwOnError: false, nonStandard: true }));
     }
+    // CommonMark refuses **bold** when the closing ** follows punctuation and a Korean
+    // particle comes right after it (e.g. **용어(Term)**는). Accept those as bold too.
+    marked.use({
+        extensions: [{
+            name: 'cjkStrong',
+            level: 'inline',
+            start(src) {
+                const i = src.indexOf('**');
+                return i < 0 ? undefined : i;
+            },
+            tokenizer(src) {
+                const match = /^\*\*(?!\s)([^\n]*?[^\s\\])\*\*/.exec(src);
+                if (match) {
+                    return { type: 'cjkStrong', raw: match[0], tokens: this.lexer.inlineTokens(match[1]) };
+                }
+            },
+            renderer(token) {
+                return `<strong>${this.parser.parseInline(token.tokens)}</strong>`;
+            }
+        }]
+    });
 
     const treeContainer = document.getElementById('tree-container');
     const markdownContainer = document.getElementById('markdown-container');
@@ -20,6 +42,10 @@ document.addEventListener('DOMContentLoaded', () => {
         <h1>Welcome to Wiki</h1>
         <p>Select a document from the left sidebar to start reading.</p>
     `;
+
+    function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
 
     function resolveDocPath(docPath, relTarget) {
         const encodedDocPath = (docPath || '').split('/').map(encodeURIComponent).join('/');
@@ -588,40 +614,11 @@ document.addEventListener('DOMContentLoaded', () => {
             void markdownContainer.offsetWidth; // trigger reflow
             markdownContainer.classList.add('markdown-body');
 
-            // Build Breadcrumbs
-            const parts = path.replace(/\.md$/i, '').split('/');
-            
-            // 폴더 대표 파일일 경우 (예: US-5A/US-5A.md) 마지막 중복 이름 제거
-            if (parts.length > 1 && parts[parts.length - 1] === parts[parts.length - 2]) {
-                parts.pop();
-            }
-
-            let breadcrumbsHtml = `
-                <div class="breadcrumbs" style="font-size: 14px; color: var(--md-sys-color-primary); margin-bottom: 24px; display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
-                    <span class="breadcrumb-home" style="cursor:pointer; display:flex; align-items:center; opacity:0.8; transition:opacity 0.2s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.8">
-                        <md-icon style="font-size: 16px; margin-right: 4px;">home</md-icon> Home 
-                    </span>
-            `;
-            let currentFolderPath = '';
-            parts.forEach((p, index) => {
-                breadcrumbsHtml += `<md-icon style="font-size: 16px; opacity:0.5;">chevron_right</md-icon> `;
-                if (index === parts.length - 1) {
-                    // Current file (clickable)
-                    breadcrumbsHtml += `<span class="breadcrumb-current" style="cursor:pointer; font-weight:500; opacity:0.8; transition:opacity 0.2s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.8" title="Reload ${p}">${p}</span>`;
-                } else {
-                    currentFolderPath += (currentFolderPath ? '/' : '') + p;
-                    // Folder (clickable)
-                    breadcrumbsHtml += `<span class="breadcrumb-folder" data-path="${currentFolderPath}" style="cursor:pointer; opacity:0.7; transition:opacity 0.2s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.7" title="Load folder ${p}">${p}</span>`;
-                }
-            });
-            breadcrumbsHtml += `</div>`;
-
             // Parse markdown to HTML using Marked.js after applying macros
             const processedText = processTimeMacros(markdownText);
             
             // Blog Post Header Logic
             let title = path.split('/').pop().replace('.md', '');
-            let category = path.split('/').slice(0, -1).join(' / ') || 'Home';
             let contentToParse = processedText;
             let postAuthor = globalConfig.authorName || 'Admin';
             let postDate = '';
@@ -644,6 +641,36 @@ document.addEventListener('DOMContentLoaded', () => {
                 contentToParse = contentToParse.replace(titleMatch[0], '').trim();
             }
             
+            const plainTitle = title.replace(/`/g, '').replace(/\*\*?([^*]+)\*\*?/g, '$1');
+
+            // Build Breadcrumbs
+            const parts = path.replace(/\.md$/i, '').split('/');
+            
+            // 폴더 대표 파일일 경우 (예: US-5A/US-5A.md) 마지막 중복 이름 제거
+            if (parts.length > 1 && parts[parts.length - 1] === parts[parts.length - 2]) {
+                parts.pop();
+            }
+
+            let breadcrumbsHtml = `
+                <div class="breadcrumbs" style="font-size: 14px; color: var(--md-sys-color-primary); margin-bottom: 24px; display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+                    <span class="breadcrumb-home" style="cursor:pointer; display:flex; align-items:center; opacity:0.8; transition:opacity 0.2s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.8">
+                        <md-icon style="font-size: 16px; margin-right: 4px;">home</md-icon> Home 
+                    </span>
+            `;
+            let currentFolderPath = '';
+            parts.forEach((p, index) => {
+                breadcrumbsHtml += `<md-icon style="font-size: 16px; opacity:0.5;">chevron_right</md-icon> `;
+                if (index === parts.length - 1) {
+                    // Current file (clickable)
+                    breadcrumbsHtml += `<span class="breadcrumb-current" style="cursor:pointer; font-weight:500; opacity:0.8; transition:opacity 0.2s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.8" title="Reload ${escapeHtml(plainTitle)}">${escapeHtml(plainTitle)}</span>`;
+                } else {
+                    currentFolderPath += (currentFolderPath ? '/' : '') + p;
+                    // Folder (clickable)
+                    breadcrumbsHtml += `<span class="breadcrumb-folder" data-path="${currentFolderPath}" style="cursor:pointer; opacity:0.7; transition:opacity 0.2s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.7" title="Load folder ${p}">${p}</span>`;
+                }
+            });
+            breadcrumbsHtml += `</div>`;
+
             const dateHtml = postDate ? `
                 <div style="display: flex; align-items: center; gap: 4px; margin-left: 8px;">
                     <md-icon style="font-size: 18px;">calendar_today</md-icon>
@@ -653,8 +680,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const headerHtml = `
                 <div class="blog-header" style="margin-bottom: 32px; padding-bottom: 16px; border-bottom: 1px solid var(--md-sys-color-surface-variant); animation: fadeIn 0.3s ease;">
-                    <div style="font-size: 14px; color: var(--md-sys-color-primary); font-weight: 500; margin-bottom: 8px;">${category}</div>
-                    <h1 style="margin: 0 0 16px 0; font-size: 32px; font-weight: 700; line-height: 1.3;">${title}</h1>
+                    <h1 style="margin: 0 0 16px 0; font-size: 32px; font-weight: 700; line-height: 1.3;">${marked.parseInline(title)}</h1>
                     <div style="display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--md-sys-color-on-surface-variant);">
                         <div style="display: flex; align-items: center; gap: 4px;">
                             <md-icon style="font-size: 18px;">person</md-icon>
@@ -694,22 +720,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 wrapper.appendChild(table);
                 table.style.marginBottom = '0'; // Remove inner margin
             });
-
-            // Bind breadcrumb click listeners
-            markdownContainer.querySelectorAll('.breadcrumb-folder').forEach(el => {
-                el.addEventListener('click', () => {
-                    const targetPath = el.getAttribute('data-path');
-                    window.history.pushState({ path: targetPath }, '', window.location.pathname + '?path=' + encodeURIComponent(targetPath));
-                    loadContent(targetPath);
-                });
-            });
-            const homeCrumb = markdownContainer.querySelector('.breadcrumb-home');
-            if (homeCrumb) {
-                homeCrumb.addEventListener('click', () => {
-                    window.history.pushState({ path: '' }, '', window.location.pathname);
-                    loadContent('');
-                });
-            }
 
             // SPA routing for internal markdown links
             markdownContainer.querySelectorAll('a').forEach(a => {
@@ -1136,7 +1146,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 --md-ref-typeface-brand: '${fontName}', 'Roboto', system-ui, sans-serif !important;
                 --md-ref-typeface-plain: '${fontName}', 'Roboto', system-ui, sans-serif !important;
             }
-            * {
+            /* KaTeX math keeps its own math fonts */
+            *:where(:not(.katex, .katex *)) {
                 font-family: '${fontName}', 'Roboto', system-ui, sans-serif;
             }
             md-icon, .material-symbols-outlined {
@@ -1356,7 +1367,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (tocFabBtn) tocFabBtn.style.display = 'flex';
         
-        let tocHtml = '<div class="toc-heading">Table of Contents</div>';
+        let tocHtml = '';
         
         headings.forEach((h, index) => {
             // Assign IDs to headings if they don't have one
@@ -1364,7 +1375,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 h.id = 'heading-' + index;
             }
             const levelClass = h.tagName.toLowerCase() === 'h2' ? 'toc-h2' : 'toc-h3';
-            tocHtml += `<a href="#${h.id}" class="toc-link ${levelClass}" title="${h.textContent}">${h.textContent}</a>`;
+            // KaTeX keeps the TeX source in a hidden MathML copy; drop it so only the rendered math is shown
+            const clone = h.cloneNode(true);
+            clone.querySelectorAll('.katex-mathml').forEach(el => el.remove());
+            const label = clone.textContent.trim();
+            tocHtml += `<a href="#${h.id}" class="toc-link ${levelClass}" title="${escapeHtml(label)}">${clone.innerHTML}</a>`;
         });
         
         if (mobileTocContent) mobileTocContent.innerHTML = tocHtml;
