@@ -1,4 +1,4 @@
-import { themeFromSourceColor, applyTheme, argbFromHex } from "https://esm.run/@material/material-color-utilities";
+import { themeFromSourceColor, applyTheme, argbFromHex } from "https://esm.run/@material/material-color-utilities@0.4.0";
 
 document.addEventListener('DOMContentLoaded', () => {
     // Enable KaTeX support in marked.js

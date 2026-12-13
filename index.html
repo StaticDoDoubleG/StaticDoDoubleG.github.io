@@ -18,11 +18,12 @@
         } catch (e) {}
     </script>
     
-    <!-- Material Web Components (M3) CDN -->
+    <!-- Material Web Components (M3) CDN
+         Library versions are pinned so a new major release cannot break the blog overnight. -->
     <script type="importmap">
         {
           "imports": {
-            "@material/web/": "https://esm.run/@material/web/"
+            "@material/web/": "https://esm.run/@material/web@2.5.0/"
           }
         }
     </script>
@@ -34,12 +35,16 @@
     </script>
     
     <!-- Marked.js for Markdown parsing -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- marked 16+ no longer ships a root marked.min.js; the UMD build lives in lib/ -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@18.4.1/lib/marked.umd.js"></script>
     
     <!-- KaTeX for LaTeX Math Rendering -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked-katex-extension/lib/index.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked-katex-extension@5.1.13/lib/index.umd.js"></script>
+
+    <!-- highlight.js: syntax colors for code blocks (colors come from the theme in style.css) -->
+    <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/highlight.min.js"></script>
 
     <!-- Google Fonts for Material Typography -->
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
