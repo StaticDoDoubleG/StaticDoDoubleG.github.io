@@ -47,6 +47,46 @@ document.addEventListener('DOMContentLoaded', () => {
         return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
+    // Wrap each search word in <mark>; everything else is escaped
+    function highlightTerms(text, terms) {
+        const lower = text.toLowerCase();
+        const ranges = [];
+        terms.forEach(t => {
+            let i = lower.indexOf(t);
+            while (t && i !== -1) {
+                ranges.push([i, i + t.length]);
+                i = lower.indexOf(t, i + t.length);
+            }
+        });
+        ranges.sort((a, b) => a[0] - b[0]);
+        let html = '';
+        let pos = 0;
+        ranges.forEach(([from, to]) => {
+            if (to <= pos) return;
+            from = Math.max(from, pos);
+            html += escapeHtml(text.slice(pos, from)) + '<mark class="search-hit">' + escapeHtml(text.slice(from, to)) + '</mark>';
+            pos = to;
+        });
+        return html + escapeHtml(text.slice(pos));
+    }
+
+    // search_index.json is fetched once per page load, not on every keystroke
+    let searchIndexPromise = null;
+    function getSearchIndex() {
+        if (!searchIndexPromise) {
+            searchIndexPromise = fetch('search_index.json', { cache: 'no-cache' })
+                .then(res => {
+                    if (!res.ok) throw new Error(res.statusText);
+                    return res.json();
+                })
+                .catch(err => {
+                    searchIndexPromise = null;
+                    throw err;
+                });
+        }
+        return searchIndexPromise;
+    }
+
     function resolveDocPath(docPath, relTarget) {
         const encodedDocPath = (docPath || '').split('/').map(encodeURIComponent).join('/');
         const base = new URL(encodedDocPath, 'https://doc.local/');
@@ -333,12 +373,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     const thumbUrl = post.thumbnail ? resolveDocAssetUrl(post.path, post.thumbnail).replace(/'/g, '%27') : '';
                     return `
                     <div class="carousel-slide" style="opacity: ${i === 0 ? 1 : 0}; transition: opacity 0.5s ease; position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 24px; border-radius: 16px; overflow: hidden; cursor: pointer; text-decoration: none;" data-path="${post.path}">
-                        <div style="position: absolute; inset: 0; background-image: url('${thumbUrl}'); background-size: cover; background-position: center; filter: ${thumbUrl ? 'brightness(0.7)' : 'brightness(0.9) grayscale(100%)'}; z-index: 0;"></div>
+                        <div style="position: absolute; inset: 0; background-image: url('${thumbUrl}'); background-size: cover; background-position: center; filter: ${thumbUrl ? 'brightness(0.55) blur(1.5px)' : 'brightness(0.9) grayscale(100%)'}; transform: scale(1.03); z-index: 0;"></div>
                         ${!thumbUrl ? `<div style="position: absolute; inset: 0; background: linear-gradient(135deg, var(--md-sys-color-primary-container), var(--md-sys-color-secondary-container)); z-index: 0;"></div>` : ''}
-                        <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 60%); z-index: 1;"></div>
+                        <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.6) 45%, rgba(0,0,0,0.15) 100%); z-index: 1;"></div>
                         <div style="position: relative; z-index: 2; color: white;">
-                            <div style="font-size: 28px; font-weight: 800; margin-bottom: 8px; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">${post.title || post.name}</div>
-                            <div style="font-size: 14px; font-weight: 400; opacity: 0.9; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${post.excerpt || ''}</div>
+                            <div style="font-size: clamp(20px, 1.2vw + 14px, 28px); line-height: 1.3; font-weight: 800; margin-bottom: 8px; text-shadow: 0 2px 8px rgba(0,0,0,0.6); word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${post.title || post.name}</div>
+                            <div style="font-size: 14px; line-height: 1.5; font-weight: 400; opacity: 0.92; text-shadow: 0 1px 4px rgba(0,0,0,0.6); word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-right: 72px;">${post.excerpt || ''}</div>
                         </div>
                     </div>
                 `;
@@ -546,6 +586,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         
         markdownContainer.innerHTML = breadcrumbsHtml + headerHtml + listHtml;
+        markdownContainer.classList.remove('is-post');
+        if (typeof clearTOC === 'function') clearTOC();
         
         markdownContainer.querySelectorAll('.breadcrumb-folder').forEach(el => {
             el.addEventListener('click', () => {
@@ -696,6 +738,7 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
             
             markdownContainer.innerHTML = breadcrumbsHtml + headerHtml + marked.parse(contentToParse);
+            markdownContainer.classList.add('is-post');
 
             // Resolve relative image paths against the current document directory under docs/
             markdownContainer.querySelectorAll('img').forEach(img => {
@@ -799,6 +842,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         } catch (error) {
             console.error('Failed to load content:', error);
+            markdownContainer.classList.remove('is-post');
+            if (typeof clearTOC === 'function') clearTOC();
             markdownContainer.innerHTML = `
                 <div style="text-align:center; padding: 40px;">
                     <md-icon style="font-size: 48px; color: var(--md-sys-color-error);">error</md-icon>
@@ -860,24 +905,36 @@ document.addEventListener('DOMContentLoaded', () => {
         searchTimeout = setTimeout(async () => {
             searchResults.innerHTML = '<div style="padding:16px; text-align:center;">Searching...</div>';
             try {
-                const res = await fetch('search_index.json', { cache: 'no-store' });
-                const allData = await res.json();
-                
-                const qLower = query.toLowerCase();
-                const data = allData.filter(item => 
-                    item.name.toLowerCase().includes(qLower) || 
-                    item.content.toLowerCase().includes(qLower)
-                ).map(item => {
-                    // Create snippet
-                    const matchIdx = item.content.toLowerCase().indexOf(qLower);
+                const allData = await getSearchIndex();
+                // Every space-separated word must appear (in the title or the text)
+                const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+
+                const data = allData.map(item => {
+                    const title = item.title || item.name.replace(/\.md$/i, '');
+                    const text = item.text || item.content || '';
+                    const titleLower = title.toLowerCase();
+                    const textLower = text.toLowerCase();
+                    if (!terms.every(t => titleLower.includes(t) || textLower.includes(t))) return null;
+
+                    // Rank: title hits first, then how often the words occur in the text
+                    let score = 0;
+                    terms.forEach(t => {
+                        if (titleLower.includes(t)) score += 100;
+                        score += Math.min(textLower.split(t).length - 1, 50);
+                    });
+
                     let snippet = '';
-                    if (matchIdx !== -1) {
-                        const start = Math.max(0, matchIdx - 40);
-                        const end = Math.min(item.content.length, matchIdx + query.length + 40);
-                        snippet = (start > 0 ? '...' : '') + item.content.substring(start, end).replace(/</g, '&lt;') + (end < item.content.length ? '...' : '');
+                    const firstHit = terms.map(t => textLower.indexOf(t)).filter(i => i >= 0).sort((a, b) => a - b)[0];
+                    if (firstHit !== undefined) {
+                        const start = Math.max(0, firstHit - 40);
+                        const end = Math.min(text.length, firstHit + 80);
+                        snippet = (start > 0 ? '…' : '') + text.substring(start, end) + (end < text.length ? '…' : '');
+                    } else {
+                        snippet = text.substring(0, 100) + (text.length > 100 ? '…' : '');
                     }
-                    return { ...item, snippet };
-                }).slice(0, 20);
+                    const folder = item.path.split('/').slice(0, -1).join(' › ');
+                    return { path: item.path, title, folder, snippet, score };
+                }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 20);
                 
                 if (data.length === 0) {
                     searchResults.innerHTML = '<div style="padding:16px; text-align:center;">No results found.</div>';
@@ -885,13 +942,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 searchResults.innerHTML = data.map(item => `
-                    <div class="search-result-item" data-path="${item.path}" style="padding: 12px; border-radius: 8px; cursor: pointer; transition: background 0.2s;">
-                        <div style="font-weight: 500; display:flex; align-items:center; gap:8px;">
-                            <md-icon style="font-size:18px;">description</md-icon>
-                            ${item.name}
+                    <div class="search-result-item" data-path="${escapeHtml(item.path)}" style="padding: 12px; border-radius: 8px; cursor: pointer; transition: background 0.2s;">
+                        <div style="font-weight: 500; display:flex; align-items:center; gap:8px; word-break: keep-all;">
+                            <md-icon style="font-size:18px; flex-shrink:0;">description</md-icon>
+                            <span>${highlightTerms(item.title, terms)}</span>
                         </div>
-                        <div style="font-size: 12px; color: var(--md-sys-color-on-surface-variant); margin-top: 4px;">
-                            ${item.snippet}
+                        ${item.folder ? `<div style="font-size: 12px; color: var(--md-sys-color-primary); margin-top: 2px; padding-left: 26px;">${escapeHtml(item.folder)}</div>` : ''}
+                        <div style="font-size: 13px; line-height: 1.5; color: var(--md-sys-color-on-surface-variant); margin-top: 4px; padding-left: 26px; word-break: keep-all; overflow-wrap: break-word;">
+                            ${highlightTerms(item.snippet, terms)}
                         </div>
                     </div>
                 `).join('');
@@ -917,6 +975,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 searchResults.innerHTML = '<div style="padding:16px; text-align:center; color: var(--md-sys-color-error);">Search failed.</div>';
             }
         }, 300);
+    });
+
+    // Enter opens the top result
+    searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            const first = searchResults.querySelector('.search-result-item');
+            if (first) {
+                e.preventDefault();
+                first.click();
+            }
+        }
     });
 
     document.getElementById('random-btn').addEventListener('click', () => {
@@ -1355,15 +1424,28 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // TOC Builder
+    const desktopTocContent = document.getElementById('desktop-toc-content');
+    let tocHeadings = [];
+
+    window.clearTOC = function() {
+        tocHeadings = [];
+        document.body.classList.remove('has-desktop-toc');
+        if (tocFabBtn) tocFabBtn.style.display = 'none';
+        if (mobileTocContent) mobileTocContent.innerHTML = '';
+        if (desktopTocContent) desktopTocContent.innerHTML = '';
+        if (mobileTocPopover) mobileTocPopover.classList.add('hidden');
+    };
+
     window.buildTOC = function() {
         const headings = Array.from(markdownContainer.querySelectorAll('h2, h3'));
         
         if (headings.length === 0) {
-            if (tocFabBtn) tocFabBtn.style.display = 'none';
+            clearTOC();
             return;
         }
 
         if (tocFabBtn) tocFabBtn.style.display = 'flex';
+        document.body.classList.add('has-desktop-toc');
         
         let tocHtml = '';
         
@@ -1381,6 +1463,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         
         if (mobileTocContent) mobileTocContent.innerHTML = tocHtml;
+        if (desktopTocContent) desktopTocContent.innerHTML = tocHtml;
+        tocHeadings = headings;
 
         // Add smooth scroll for TOC links
         document.querySelectorAll('.toc-link').forEach(link => {
@@ -1399,7 +1483,42 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
         });
+        updateActiveTocLink();
     };
+
+    // Highlight the section being read
+    function updateActiveTocLink() {
+        if (!tocHeadings.length || !mainContentArea) return;
+        const top = mainContentArea.getBoundingClientRect().top + 120;
+        let current = null;
+        for (const h of tocHeadings) {
+            if (h.getBoundingClientRect().top <= top) current = h;
+            else break;
+        }
+        const activeHref = current ? '#' + current.id : null;
+        document.querySelectorAll('.toc-link').forEach(link => {
+            const isActive = link.getAttribute('href') === activeHref;
+            link.classList.toggle('active', isActive);
+            if (isActive && desktopTocContent && desktopTocContent.contains(link)) {
+                const box = document.getElementById('desktop-toc');
+                if (box && (link.offsetTop < box.scrollTop || link.offsetTop > box.scrollTop + box.clientHeight - 24)) {
+                    box.scrollTop = link.offsetTop - box.clientHeight / 2;
+                }
+            }
+        });
+    }
+
+    let tocScrollTicking = false;
+    if (mainContentArea) {
+        mainContentArea.addEventListener('scroll', () => {
+            if (tocScrollTicking) return;
+            tocScrollTicking = true;
+            requestAnimationFrame(() => {
+                tocScrollTicking = false;
+                updateActiveTocLink();
+            });
+        });
+    }
 
     // Initial Load
     async function init() {

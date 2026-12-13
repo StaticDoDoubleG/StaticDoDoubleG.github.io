@@ -340,6 +340,41 @@ body:has(md-dialog[open]) .sidebar {
   max-width: 100%;
 }
 
+/* Posts: keep lines at a readable length (~45-50 Korean characters) */
+#markdown-container.is-post {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+/* Table of contents beside the post, only where there is room for it */
+.desktop-toc {
+  display: none;
+}
+@media (min-width: 1200px) {
+  body.has-desktop-toc .content-area {
+    padding-right: 320px;
+  }
+  body.has-desktop-toc .desktop-toc {
+    display: block;
+    position: fixed;
+    top: calc(var(--header-height) + 32px);
+    right: 32px;
+    width: 240px;
+    max-height: calc(100vh - var(--header-height) - 64px);
+    overflow-y: auto;
+    padding-left: 16px;
+    border-left: 1px solid var(--md-sys-color-outline-variant);
+    scrollbar-width: thin;
+  }
+  /* the floating TOC button is redundant next to the side TOC */
+  body.has-desktop-toc #toc-fab-btn {
+    display: none !important;
+  }
+  body.has-desktop-toc .toc-popover {
+    display: none;
+  }
+}
+
 
 
 .toc-heading {
@@ -364,6 +399,20 @@ body:has(md-dialog[open]) .sidebar {
 }
 .toc-link:hover {
   color: var(--md-sys-color-primary);
+}
+.toc-link.active {
+  color: var(--md-sys-color-primary);
+  font-weight: 600;
+}
+.desktop-toc .toc-link.toc-h2 { margin-left: 0; }
+.desktop-toc .toc-link.toc-h3 { margin-left: 12px; }
+
+/* Search: highlighted words */
+mark.search-hit {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 22%, transparent);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
 }
 .toc-link.toc-h2 { margin-left: 12px; }
 .toc-link.toc-h3 { margin-left: 24px; font-size: 12px; }
@@ -766,3 +815,8 @@ md-outlined-select::part(menu) {
 :root { --md-sys-typescale-body-large-font: 'General', 'Roboto', system-ui, sans-serif !important; --md-sys-typescale-label-large-font: 'General', 'Roboto', system-ui, sans-serif !important; --md-sys-typescale-title-large-font: 'General', 'Roboto', system-ui, sans-serif !important; --md-sys-typescale-headline-small-font: 'General', 'Roboto', system-ui, sans-serif !important; }
 
 md-icon, .material-symbols-outlined { font-family: 'Material Symbols Outlined' !important; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+/* Leave room under the last line for the floating buttons (top / TOC) */
+.content-area {
+  padding-bottom: 112px;
+}

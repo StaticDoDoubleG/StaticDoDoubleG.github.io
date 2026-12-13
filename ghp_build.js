@@ -22,6 +22,36 @@ function gitDates(fullPath) {
     }
 }
 
+// Markdown -> readable plain text, used for list excerpts and the search index.
+// excerpt: also drop headings and tables so the preview starts with the first sentence.
+function toPlainText(markdown, { excerpt = false } = {}) {
+    let text = markdown.replace(/\r\n/g, '\n')
+        .replace(/^---\n[\s\S]*?\n---\n*/, '')              // frontmatter
+        .replace(/^#\s+.+\n*/m, '')                           // post title (shown separately)
+        .replace(/```[\s\S]*?```/g, '\n')                     // fenced code
+        .replace(/\$\$[\s\S]*?\$\$/g, '\n');                  // display math
+    if (excerpt) {
+        text = text
+            .replace(/^\s{0,3}#{1,6}\s.*$/gm, '')                // headings
+            .replace(/^\s*\|.*$/gm, '');                       // tables
+    }
+    return text
+        // inline math: keep simple expressions ($t-1$ -> t-1), drop TeX-heavy ones
+        .replace(/\$([^$\n]+?)\$/g, (m, tex) => /\\/.test(tex) ? ' ' : tex.replace(/[{}^_]/g, ''))
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')                 // images
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')                // links -> link text
+        .replace(/<[^>]*>/g, ' ')                               // html tags
+        .replace(/^\s{0,3}#{1,6}\s+/gm, '')                    // heading markers
+        .replace(/^\s*>\s?/gm, '')                             // blockquote markers
+        .replace(/^\s*([-*_])(\s*\1){2,}\s*$/gm, '')             // horizontal rules
+        .replace(/^\s*\|?\s*:?-{3,}.*$/gm, '')                   // table separator rows
+        .replace(/\|/g, ' ')                                    // table cell borders
+        .replace(/\*\*|__|`|~~/g, '')                           // bold / code / strike markers
+        .replace(/(^|\s)\*(\S[^*\n]*?)\*/g, '$1$2')               // *italic*
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 function buildTree(dirPath) {
     const items = [];
     const files = fs.readdirSync(dirPath);
@@ -66,15 +96,7 @@ function buildTree(dirPath) {
                 if (imgMatch) {
                     thumbnail = imgMatch[1] || imgMatch[2];
                 }
-                let normalizedContent = content.replace(/\r\n/g, '\n');
-                let plainText = normalizedContent.replace(/^---\n[\s\S]*?\n---\n*/, '');
-                plainText = plainText.replace(/^#\s+.+\n*/, '');
-                plainText = plainText
-                    .replace(/!\[.*?\]\(.*?\)/g, '')
-                    .replace(/<[^>]*>?/gm, '')
-                    .replace(/[#*`_~]/g, '')
-                    .replace(/\n+/g, ' ')
-                    .trim();
+                const plainText = toPlainText(content, { excerpt: true });
                 excerpt = plainText.substring(0, 120);
                 if (plainText.length > 120) excerpt += '...';
             } catch (e) {
@@ -121,10 +143,13 @@ function buildSearchIndex(dirPath) {
             index = index.concat(buildSearchIndex(fullPath));
         } else if (file.toLowerCase().endsWith('.md')) {
             const content = fs.readFileSync(fullPath, 'utf8');
+            const titleMatch = content.match(/^#\s+(.+)$/m);
             index.push({
                 name: file,
                 path: relPath,
-                content: content
+                title: titleMatch ? titleMatch[1].trim().replace(/`/g, '').replace(/\*\*?([^*]+)\*\*?/g, '$1') : null,
+                // plain text instead of raw markdown: snippets read cleanly and the index is smaller
+                text: toPlainText(content)
             });
         }
     }
@@ -146,7 +171,7 @@ function run() {
 
     // 2. Build search_index.json
     const searchIndex = buildSearchIndex(docsDir);
-    fs.writeFileSync(path.join(__dirname, 'search_index.json'), JSON.stringify(searchIndex, null, 2));
+    fs.writeFileSync(path.join(__dirname, 'search_index.json'), JSON.stringify(searchIndex));
     console.log('Generated search_index.json');
     
     console.log('Build complete.');
