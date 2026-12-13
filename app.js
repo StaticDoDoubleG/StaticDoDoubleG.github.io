@@ -47,6 +47,19 @@ document.addEventListener('DOMContentLoaded', () => {
         return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
+    // Navigation items are real links (Ctrl/⌘/Shift/middle-click open a new tab, "copy link" works).
+    // A plain left click is handled in-page; any modified click is left to the browser.
+    function isPlainClick(e) {
+        return e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+    }
+    function pathHref(path) {
+        return path ? '?path=' + encodeURIComponent(path) : window.location.pathname;
+    }
+    function setPageTitle(title) {
+        const site = globalConfig.siteTitle || document.getElementById('app-title').textContent;
+        document.title = title ? `${title} · ${site}` : site;
+    }
+
     // Wrap each search word in <mark>; everything else is escaped
     function highlightTerms(text, terms) {
         const lower = text.toLowerCase();
@@ -189,8 +202,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const nodeDiv = document.createElement('div');
             nodeDiv.className = 'tree-node';
 
-            const itemDiv = document.createElement('div');
+            const itemDiv = document.createElement('a');
             itemDiv.className = 'tree-item';
+            itemDiv.href = pathHref(item.path);
             // Nesting is already indented by .tree-children; the full name shows on hover when clamped
             itemDiv.title = item.title || item.name;
             
@@ -217,7 +231,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     iconElement.textContent = 'folder_open';
                 }
 
-                itemDiv.addEventListener('click', () => {
+                itemDiv.addEventListener('click', (e) => {
+                    if (!isPlainClick(e)) return;
+                    e.preventDefault();
                     window.history.pushState({ path: item.path }, '', window.location.pathname + '?path=' + encodeURIComponent(item.path));
                     loadContent(item.path);
                     const isOpening = !childrenWrapper.classList.contains('open');
@@ -238,7 +254,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     itemDiv.classList.add('active');
                 }
 
-                itemDiv.addEventListener('click', () => {
+                itemDiv.addEventListener('click', (e) => {
+                    if (!isPlainClick(e)) return;
+                    e.preventDefault();
                     // Update active state
                     document.querySelectorAll('.tree-item').forEach(el => el.classList.remove('active'));
                     itemDiv.classList.add('active');
@@ -322,7 +340,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         if (path) {
             breadcrumbsHtml = `<div class="breadcrumbs" style="margin-bottom: 24px; font-size: 14px; color: var(--md-sys-color-primary);">`;
-            breadcrumbsHtml += `<span class="breadcrumb-folder" data-path="" style="cursor:pointer; opacity:0.7;">Home</span> `;
+            breadcrumbsHtml += `<a class="breadcrumb-folder nav-link" href="${pathHref('')}" data-path="" style="cursor:pointer; opacity:0.7;">Home</a> `;
             const parts = path.split('/');
             let currentFolderPath = '';
             parts.forEach((p, index) => {
@@ -331,7 +349,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     breadcrumbsHtml += `<span class="breadcrumb-current" style="cursor:pointer; font-weight:500;">${p}</span>`;
                 } else {
                     currentFolderPath += (currentFolderPath ? '/' : '') + p;
-                    breadcrumbsHtml += `<span class="breadcrumb-folder" data-path="${currentFolderPath}" style="cursor:pointer; opacity:0.7;">${p}</span>`;
+                    breadcrumbsHtml += `<a class="breadcrumb-folder nav-link" href="${pathHref(currentFolderPath)}" data-path="${currentFolderPath}" style="cursor:pointer; opacity:0.7;">${p}</a>`;
                 }
             });
             breadcrumbsHtml += `</div>`;
@@ -372,7 +390,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 let slides = carouselPosts.map((post, i) => {
                     const thumbUrl = post.thumbnail ? resolveDocAssetUrl(post.path, post.thumbnail).replace(/'/g, '%27') : '';
                     return `
-                    <div class="carousel-slide" style="opacity: ${i === 0 ? 1 : 0}; transition: opacity 0.5s ease; position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 24px; border-radius: 16px; overflow: hidden; cursor: pointer; text-decoration: none;" data-path="${post.path}">
+                    <a class="carousel-slide nav-link" href="${pathHref(post.path)}" style="opacity: ${i === 0 ? 1 : 0}; transition: opacity 0.5s ease; position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 24px; border-radius: 16px; overflow: hidden; cursor: pointer; text-decoration: none;" data-path="${post.path}">
                         <div style="position: absolute; inset: 0; background-image: url('${thumbUrl}'); background-size: cover; background-position: center; filter: ${thumbUrl ? 'brightness(0.55) blur(1.5px)' : 'brightness(0.9) grayscale(100%)'}; transform: scale(1.03); z-index: 0;"></div>
                         ${!thumbUrl ? `<div style="position: absolute; inset: 0; background: linear-gradient(135deg, var(--md-sys-color-primary-container), var(--md-sys-color-secondary-container)); z-index: 0;"></div>` : ''}
                         <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.6) 45%, rgba(0,0,0,0.15) 100%); z-index: 1;"></div>
@@ -380,7 +398,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <div style="font-size: clamp(20px, 1.2vw + 14px, 28px); line-height: 1.3; font-weight: 800; margin-bottom: 8px; text-shadow: 0 2px 8px rgba(0,0,0,0.6); word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${post.title || post.name}</div>
                             <div style="font-size: 14px; line-height: 1.5; font-weight: 400; opacity: 0.92; text-shadow: 0 1px 4px rgba(0,0,0,0.6); word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-right: 72px;">${post.excerpt || ''}</div>
                         </div>
-                    </div>
+                    </a>
                 `;
                 }).join('');
                 
@@ -412,7 +430,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     
                     slides.forEach((slide) => {
-                        slide.addEventListener('click', () => {
+                        slide.addEventListener('click', (e) => {
+                            if (!isPlainClick(e)) return;
+                            e.preventDefault();
                             const targetPath = slide.getAttribute('data-path');
                             window.history.pushState({ path: targetPath }, '', '/?path=' + encodeURIComponent(targetPath));
                             loadContent(targetPath);
@@ -446,14 +466,14 @@ document.addEventListener('DOMContentLoaded', () => {
                                     const descriptionText = (child.excerpt || 'Document');
                                     
                                     return `
-                                    <div class="list-item" data-path="${child.path}" style="display: flex; align-items: center; padding: 12px 16px; background: var(--md-sys-color-surface); border: 1px solid var(--md-sys-color-surface-variant); border-radius: 12px; cursor: pointer; transition: background 0.2s, transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.background='var(--md-sys-color-surface-variant)'; this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.1)';" onmouseout="this.style.background='var(--md-sys-color-surface)'; this.style.transform='none'; this.style.boxShadow='none';">
+                                    <a class="list-item nav-link" href="${pathHref(child.path)}" data-path="${child.path}" style="display: flex; align-items: center; padding: 12px 16px; background: var(--md-sys-color-surface); border: 1px solid var(--md-sys-color-surface-variant); border-radius: 12px; cursor: pointer; transition: background 0.2s, transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.background='var(--md-sys-color-surface-variant)'; this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 8px rgba(0,0,0,0.1)';" onmouseout="this.style.background='var(--md-sys-color-surface)'; this.style.transform='none'; this.style.boxShadow='none';">
                                         ${thumbnailHtml}
                                         <div style="margin-left: 16px; flex-grow: 1; min-width: 0;">
                                             <div style="font-weight: 600; font-size: 16px; color: var(--md-sys-color-on-surface); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${child.title || child.name}</div>
                                             <div style="font-size: 14px; color: var(--md-sys-color-on-surface-variant); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-height: 40px;">${descriptionText}</div>
                                         </div>
                                         ${dateHtml}
-                                    </div>
+                                    </a>
                                     `;
                                 }).join('');
                                 
@@ -466,7 +486,9 @@ document.addEventListener('DOMContentLoaded', () => {
                                 
                                 feedContainer.querySelectorAll('.list-item:not(.bound)').forEach(el => {
                                     el.classList.add('bound');
-                                    el.addEventListener('click', () => {
+                                    el.addEventListener('click', (e) => {
+                                        if (!isPlainClick(e)) return;
+                                        e.preventDefault();
                                         const targetPath = el.getAttribute('data-path');
                                         window.history.pushState({ path: targetPath }, '', '/?path=' + encodeURIComponent(targetPath));
                                         loadContent(targetPath);
@@ -552,14 +574,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 const descriptionText = isFolder ? 'Folder' : (child.excerpt || 'Document');
 
                 listHtml += `
-                    <div class="blog-card folder-card-item" data-path="${clickPath}" style="padding: 16px; border-radius: 12px; border: 1px solid var(--md-sys-color-outline-variant); cursor: pointer; transition: background 0.2s; display: flex; align-items: center; gap: 16px;" onmouseover="this.style.background='var(--md-sys-color-surface-container)'" onmouseout="this.style.background='transparent'">
+                    <a class="blog-card folder-card-item nav-link" href="${pathHref(clickPath)}" data-path="${clickPath}" style="padding: 16px; border-radius: 12px; border: 1px solid var(--md-sys-color-outline-variant); cursor: pointer; transition: background 0.2s; display: flex; align-items: center; gap: 16px;" onmouseover="this.style.background='var(--md-sys-color-surface-container)'" onmouseout="this.style.background='transparent'">
                         ${thumbnailHtml}
                         <div style="flex: 1; min-width: 0;">
                             <div style="font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${childName}</div>
                             <div style="font-size: 12px; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${descriptionText}</div>
                         </div>
                         ${dateHtml}
-                    </div>
+                    </a>
                 `;
             });
         }
@@ -588,17 +610,26 @@ document.addEventListener('DOMContentLoaded', () => {
         markdownContainer.innerHTML = breadcrumbsHtml + headerHtml + listHtml;
         markdownContainer.classList.remove('is-post');
         if (typeof clearTOC === 'function') clearTOC();
+        setPageTitle(path ? path.split('/').pop() : '');
         
         markdownContainer.querySelectorAll('.breadcrumb-folder').forEach(el => {
-            el.addEventListener('click', () => {
+            el.addEventListener('click', (e) => {
+                if (!isPlainClick(e)) return;
+                e.preventDefault();
                 const targetPath = el.getAttribute('data-path');
+                if (!targetPath) {
+                    loadHome('push');
+                    return;
+                }
                 window.history.pushState({ path: targetPath }, '', window.location.pathname + '?path=' + encodeURIComponent(targetPath));
                 loadContent(targetPath);
             });
         });
         
         markdownContainer.querySelectorAll('.folder-card-item').forEach(el => {
-            el.addEventListener('click', () => {
+            el.addEventListener('click', (e) => {
+                if (!isPlainClick(e)) return;
+                e.preventDefault();
                 const targetPath = el.getAttribute('data-path');
                 window.history.pushState({ path: targetPath }, '', window.location.pathname + '?path=' + encodeURIComponent(targetPath));
                 loadContent(targetPath);
@@ -699,9 +730,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             let breadcrumbsHtml = `
                 <div class="breadcrumbs" style="font-size: 14px; color: var(--md-sys-color-primary); margin-bottom: 24px; display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
-                    <span class="breadcrumb-home" style="cursor:pointer; display:flex; align-items:center; opacity:0.8; transition:opacity 0.2s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.8">
+                    <a class="breadcrumb-home nav-link" href="${pathHref('')}" style="cursor:pointer; display:flex; align-items:center; opacity:0.8; transition:opacity 0.2s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.8">
                         <md-icon style="font-size: 16px; margin-right: 4px;">home</md-icon> Home 
-                    </span>
+                    </a>
             `;
             let currentFolderPath = '';
             parts.forEach((p, index) => {
@@ -712,7 +743,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     currentFolderPath += (currentFolderPath ? '/' : '') + p;
                     // Folder (clickable)
-                    breadcrumbsHtml += `<span class="breadcrumb-folder" data-path="${currentFolderPath}" style="cursor:pointer; opacity:0.7; transition:opacity 0.2s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.7" title="Load folder ${p}">${p}</span>`;
+                    breadcrumbsHtml += `<a class="breadcrumb-folder nav-link" href="${pathHref(currentFolderPath)}" data-path="${currentFolderPath}" style="cursor:pointer; opacity:0.7; transition:opacity 0.2s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.7" title="Load folder ${p}">${p}</a>`;
                 }
             });
             breadcrumbsHtml += `</div>`;
@@ -739,6 +770,7 @@ document.addEventListener('DOMContentLoaded', () => {
             
             markdownContainer.innerHTML = breadcrumbsHtml + headerHtml + marked.parse(contentToParse);
             markdownContainer.classList.add('is-post');
+            setPageTitle(plainTitle);
 
             // Resolve relative image paths against the current document directory under docs/
             markdownContainer.querySelectorAll('img').forEach(img => {
@@ -768,11 +800,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 table.style.marginBottom = '0'; // Remove inner margin
             });
 
-            // SPA routing for internal markdown links
-            markdownContainer.querySelectorAll('a').forEach(a => {
+            // SPA routing for internal markdown links (breadcrumbs have their own handlers below)
+            markdownContainer.querySelectorAll('a:not(.nav-link)').forEach(a => {
                 const href = a.getAttribute('href');
                 if (href && href.includes('?path=')) {
                     a.addEventListener('click', (e) => {
+                        if (!isPlainClick(e)) return;
                         e.preventDefault();
                         const [queryPart, hashPart] = href.split('?')[1].split('#');
                         const targetPath = new URLSearchParams(queryPart).get('path');
@@ -800,7 +833,9 @@ document.addEventListener('DOMContentLoaded', () => {
             // Add click listeners to breadcrumbs
             const homeLink = markdownContainer.querySelector('.breadcrumb-home');
             if (homeLink) {
-                homeLink.addEventListener('click', () => {
+                homeLink.addEventListener('click', (e) => {
+                    if (!isPlainClick(e)) return;
+                    e.preventDefault();
                     window.history.pushState({ path: '' }, '', window.location.pathname);
                     loadHome('replace');
                 });
@@ -814,7 +849,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             markdownContainer.querySelectorAll('.breadcrumb-folder').forEach(el => {
-                el.addEventListener('click', () => {
+                el.addEventListener('click', (e) => {
+                    if (!isPlainClick(e)) return;
+                    e.preventDefault();
                     const targetPath = el.getAttribute('data-path');
                     window.history.pushState({ path: targetPath }, '', window.location.pathname + '?path=' + encodeURIComponent(targetPath));
                     loadContent(targetPath);
@@ -843,6 +880,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) {
             console.error('Failed to load content:', error);
             markdownContainer.classList.remove('is-post');
+            setPageTitle('Document Not Found');
             if (typeof clearTOC === 'function') clearTOC();
             markdownContainer.innerHTML = `
                 <div style="text-align:center; padding: 40px;">
@@ -942,7 +980,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 searchResults.innerHTML = data.map(item => `
-                    <div class="search-result-item" data-path="${escapeHtml(item.path)}" style="padding: 12px; border-radius: 8px; cursor: pointer; transition: background 0.2s;">
+                    <a class="search-result-item nav-link" href="${escapeHtml(pathHref(item.path))}" data-path="${escapeHtml(item.path)}" style="display: block; padding: 12px; border-radius: 8px; cursor: pointer; transition: background 0.2s;">
                         <div style="font-weight: 500; display:flex; align-items:center; gap:8px; word-break: keep-all;">
                             <md-icon style="font-size:18px; flex-shrink:0;">description</md-icon>
                             <span>${highlightTerms(item.title, terms)}</span>
@@ -951,14 +989,16 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div style="font-size: 13px; line-height: 1.5; color: var(--md-sys-color-on-surface-variant); margin-top: 4px; padding-left: 26px; word-break: keep-all; overflow-wrap: break-word;">
                             ${highlightTerms(item.snippet, terms)}
                         </div>
-                    </div>
+                    </a>
                 `).join('');
 
                 // Add hover style and click listeners
                 document.querySelectorAll('.search-result-item').forEach(el => {
                     el.addEventListener('mouseover', () => el.style.backgroundColor = 'var(--md-sys-color-surface-container-high)');
                     el.addEventListener('mouseout', () => el.style.backgroundColor = 'transparent');
-                    el.addEventListener('click', () => {
+                    el.addEventListener('click', (e) => {
+                        if (!isPlainClick(e)) return;
+                        e.preventDefault();
                         searchDialog.close();
                         const path = el.getAttribute('data-path');
                         

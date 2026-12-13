@@ -856,3 +856,19 @@ md-icon, .material-symbols-outlined { font-family: 'Material Symbols Outlined' !
     text-overflow: ellipsis;
   }
 }
+
+/* Navigation items are <a> links: keep their own look, not the link look */
+a.nav-link,
+a.tree-item {
+  text-decoration: none;
+}
+a.nav-link {
+  color: inherit;
+}
+.markdown-body a.nav-link {
+  color: inherit;
+  background-color: transparent;
+}
+.markdown-body a.nav-link:hover {
+  text-decoration: none;
+}
