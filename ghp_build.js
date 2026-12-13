@@ -1,7 +1,26 @@
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 const docsDir = path.join(__dirname, 'docs');
+
+// Post dates come from git history: on GitHub Actions every file's mtime is the checkout
+// time, so mtime would stamp every post with the deploy date. --follow keeps the original
+// date when a file is moved between folders. Needs the full history (fetch-depth: 0).
+function gitDates(fullPath) {
+    try {
+        const out = execFileSync('git', ['log', '--follow', '--format=%cs', '--', fullPath], {
+            cwd: __dirname,
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'ignore']
+        }).trim();
+        if (!out) return null;
+        const lines = out.split('\n');
+        return { created: lines[lines.length - 1], updated: lines[0] };
+    } catch (e) {
+        return null;
+    }
+}
 
 function buildTree(dirPath) {
     const items = [];
@@ -40,7 +59,8 @@ function buildTree(dirPath) {
 
                 const titleMatch = content.match(/^#\s+(.+)$/m);
                 if (titleMatch) {
-                    mdTitle = titleMatch[1].trim();
+                    // Plain-text title for lists/sidebar: drop inline-code backticks and bold/italic markers
+                    mdTitle = titleMatch[1].trim().replace(/`/g, '').replace(/\*\*?([^*]+)\*\*?/g, '$1');
                 }
                 const imgMatch = content.match(/!\[.*?\]\((.*?)\)|<img[^>]+src=["']([^"']+)["']/i);
                 if (imgMatch) {
@@ -60,7 +80,8 @@ function buildTree(dirPath) {
             } catch (e) {
                 // Ignore errors
             }
-            const date = stat.mtime.toISOString().split('T')[0];
+            const mtimeDate = stat.mtime.toISOString().split('T')[0];
+            const history = gitDates(fullPath);
 
             items.push({
                 type: 'file',
@@ -70,7 +91,8 @@ function buildTree(dirPath) {
                 author: mdAuthor,
                 thumbnail: thumbnail,
                 excerpt: excerpt,
-                date: mdDate || date
+                date: mdDate || (history ? history.created : mtimeDate),
+                updated: history ? history.updated : mtimeDate
             });
         }
     }

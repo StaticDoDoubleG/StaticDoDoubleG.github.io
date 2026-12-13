@@ -317,7 +317,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const safe = d.replace(' ', 'T');
                     return new Date(safe).getTime() || 0;
                 };
-                return parseDate(b.date) - parseDate(a.date);
+                return parseDate(b.date) - parseDate(a.date) || a.path.localeCompare(b.path);
             });
             
             let carouselPosts = allPosts.filter(p => p.thumbnail);
@@ -635,6 +635,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 contentToParse = contentToParse.replace(/^---\n[\s\S]*?\n---\n*/, '').trim();
             }
 
+            const fileNode = findNodeInTree(path, globalTreeData);
+            if (!postDate && fileNode && fileNode.date) postDate = fileNode.date;
+            const updatedDate = (fileNode && fileNode.updated) || '';
+
             const titleMatch = contentToParse.match(/^#\s+(.+)$/m);
             if (titleMatch && contentToParse.indexOf(titleMatch[0]) < 10) {
                 title = titleMatch[1];
@@ -778,9 +782,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (typeof buildTOC === 'function') buildTOC();
 
-            if (lastModified) {
-                const date = new Date(lastModified);
-                const dateStr = date.toLocaleString();
+            // Prefer the git date from tree.json; the Last-Modified header is only the deploy time
+            const footerDate = updatedDate || (lastModified ? new Date(lastModified).toLocaleDateString() : '');
+            if (footerDate && footerDate !== postDate) {
+                const dateStr = footerDate;
                 const footerHtml = `
                     <div style="margin-top: 48px; padding-top: 16px; border-top: 1px dashed var(--md-sys-color-outline-variant); font-size: 13px; color: var(--md-sys-color-on-surface-variant); text-align: right;">
                         Last updated: ${dateStr}
@@ -818,13 +823,6 @@ document.addEventListener('DOMContentLoaded', () => {
             loadTree();
         }
     });
-
-    // Initial Load
-    loadSettings();
-    loadTree();
-    if (currentPath) {
-        loadContent(currentPath);
-    }
 
     // Header buttons logic
     const searchBtn = document.getElementById('search-btn');
