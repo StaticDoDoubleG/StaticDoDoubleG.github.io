@@ -191,8 +191,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const itemDiv = document.createElement('div');
             itemDiv.className = 'tree-item';
-            // Indentation based on level
-            itemDiv.style.paddingLeft = `${16 + (level * 16)}px`;
+            // Nesting is already indented by .tree-children; the full name shows on hover when clamped
+            itemDiv.title = item.title || item.name;
             
             const iconElement = document.createElement('md-icon');
             const textElement = document.createElement('span');
