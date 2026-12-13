@@ -52,9 +52,39 @@ function toPlainText(markdown, { excerpt = false } = {}) {
         .trim();
 }
 
+const isReadme = (file) => /^readme\.md$/i.test(file);
+
+function cleanTitle(title) {
+    return title.trim().replace(/`/g, '').replace(/\*\*?([^*]+)\*\*?/g, '$1');
+}
+
+// A folder's README.md is shown as the folder page's intro. Its section headings can name
+// subfolders: "## 03. 시퀀스 모델링과 LLM (`03-sequence-and-llm`)" gives the folder
+// 03-sequence-and-llm the display name "시퀀스 모델링과 LLM".
+function readFolderReadme(dirPath) {
+    const file = fs.readdirSync(dirPath).find(isReadme);
+    if (!file) return null;
+    const fullPath = path.join(dirPath, file);
+    const content = fs.readFileSync(fullPath, 'utf8').replace(/\r\n/g, '\n');
+    const fm = (content.match(/^---\n([\s\S]*?)\n---/) || [])[1] || '';
+    const description = (fm.match(/^description:\s*(.+)$/m) || [])[1];
+    const h1 = (content.match(/^#\s+(.+)$/m) || [])[1];
+    const childTitles = {};
+    for (const m of content.matchAll(/^##\s+(.+?)\s*\(`([^`]+)`\)\s*$/gm)) {
+        childTitles[m[2].replace(/\/$/, '')] = cleanTitle(m[1]).replace(/^\d+\.\s*/, '');
+    }
+    return {
+        path: path.relative(docsDir, fullPath).replace(/\\/g, '/'),
+        title: h1 ? cleanTitle(h1) : null,
+        description: description ? description.trim() : null,
+        childTitles
+    };
+}
+
 function buildTree(dirPath) {
     const items = [];
     const files = fs.readdirSync(dirPath);
+    const readme = dirPath === docsDir ? null : readFolderReadme(dirPath);
 
     for (const file of files) {
         const fullPath = path.join(dirPath, file);
@@ -62,13 +92,23 @@ function buildTree(dirPath) {
         const relPath = path.relative(docsDir, fullPath).replace(/\\/g, '/');
 
         if (stat.isDirectory()) {
-            items.push({
-                type: 'folder',
-                name: file,
-                path: relPath,
-                children: buildTree(fullPath)
-            });
+            const sub = readFolderReadme(fullPath);
+            const children = buildTree(fullPath);
+            // Skip folders with no documents (e.g. assets/ holding only images)
+            if (children.length === 0 && !sub) continue;
+            const folder = { type: 'folder', name: file, path: relPath };
+            const title = readme && readme.childTitles[file];
+            if (title) folder.title = title;
+            if (sub) {
+                folder.readme = sub.path;
+                if (sub.title) folder.readmeTitle = sub.title;
+                if (sub.description) folder.description = sub.description;
+            }
+            folder.children = children;
+            items.push(folder);
         } else if (file.toLowerCase().endsWith('.md')) {
+            // The README becomes the folder page itself, not a post in the folder
+            if (readme && isReadme(file)) continue;
             let thumbnail = null;
             let excerpt = '';
             let mdTitle = null;
@@ -90,7 +130,7 @@ function buildTree(dirPath) {
                 const titleMatch = content.match(/^#\s+(.+)$/m);
                 if (titleMatch) {
                     // Plain-text title for lists/sidebar: drop inline-code backticks and bold/italic markers
-                    mdTitle = titleMatch[1].trim().replace(/`/g, '').replace(/\*\*?([^*]+)\*\*?/g, '$1');
+                    mdTitle = cleanTitle(titleMatch[1]);
                 }
                 const imgMatch = content.match(/!\[.*?\]\((.*?)\)|<img[^>]+src=["']([^"']+)["']/i);
                 if (imgMatch) {
@@ -147,7 +187,7 @@ function buildSearchIndex(dirPath) {
             index.push({
                 name: file,
                 path: relPath,
-                title: titleMatch ? titleMatch[1].trim().replace(/`/g, '').replace(/\*\*?([^*]+)\*\*?/g, '$1') : null,
+                title: titleMatch ? cleanTitle(titleMatch[1]) : null,
                 // plain text instead of raw markdown: snippets read cleanly and the index is smaller
                 text: toPlainText(content)
             });

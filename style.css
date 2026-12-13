@@ -873,6 +873,71 @@ a.nav-link {
   text-decoration: none;
 }
 
+/* Previous / next post cards at the end of a post */
+.post-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 40px;
+}
+.markdown-body a.post-nav-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 12px;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.markdown-body a.post-nav-link:hover {
+  background-color: var(--md-sys-color-surface-container);
+  border-color: var(--md-sys-color-outline);
+}
+.post-nav-link.next {
+  grid-column: 2;
+  text-align: right;
+  align-items: flex-end;
+}
+.post-nav-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--md-sys-color-primary);
+}
+.post-nav-label md-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+.post-nav-title {
+  font-weight: 500;
+  line-height: 1.4;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (max-width: 600px) {
+  .post-nav {
+    grid-template-columns: 1fr;
+  }
+  .post-nav-link.next {
+    grid-column: auto;
+  }
+}
+
+/* Folder page: the folder's README above the list of its contents */
+.folder-readme:empty {
+  min-height: 120px;
+}
+.markdown-body h2.folder-contents-heading {
+  margin-top: 40px;
+}
+
 /* Code blocks: header with language + copy button above the code */
 .markdown-body .code-block {
   margin: 16px 0;

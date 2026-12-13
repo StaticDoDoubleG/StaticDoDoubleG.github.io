@@ -60,6 +60,37 @@ document.addEventListener('DOMContentLoaded', () => {
         document.title = title ? `${title} · ${site}` : site;
     }
 
+    // Folders: a README.md is shown on its folder page, so links to it open the folder
+    function dirOf(path) {
+        return path.split('/').slice(0, -1).join('/');
+    }
+    function routePath(path) {
+        if (/(^|\/)readme\.md$/i.test(path)) {
+            const dir = dirOf(path);
+            const node = dir && findNodeInTree(dir, globalTreeData);
+            if (node && node.type === 'folder') return dir;
+        }
+        return path;
+    }
+    // Display name of a folder (from its parent's README headings), else the folder name
+    function folderLabel(folderPath) {
+        const node = findNodeInTree(folderPath, globalTreeData);
+        return (node && node.title) || folderPath.split('/').pop();
+    }
+    function folderTrail(folderPath) {
+        if (!folderPath) return '';
+        const parts = folderPath.split('/');
+        return parts.map((_, i) => folderLabel(parts.slice(0, i + 1).join('/'))).join(' › ');
+    }
+    function countPosts(node) {
+        return (node.children || []).reduce((n, c) => n + (c.type === 'file' ? 1 : countPosts(c)), 0);
+    }
+    function navigateTo(targetPath) {
+        window.history.pushState({ path: targetPath }, '', pathHref(targetPath));
+        loadContent(targetPath);
+        loadTree(); // re-render the sidebar so the current item is open and highlighted
+    }
+
     // Code blocks: syntax colors (highlight.js, colors from the theme), language label, copy button
     if (typeof hljs !== 'undefined') hljs.configure({ ignoreUnescapedHTML: true });
     const PLAIN_LANGS = ['', 'text', 'plaintext', 'txt', 'output', 'console'];
@@ -216,6 +247,71 @@ document.addEventListener('DOMContentLoaded', () => {
         return 'docs/' + path.split('/').map(encodeURIComponent).join('/') + hash;
     }
 
+    // Rendered markdown (a post, or a folder's README): asset paths, links, tables, code, images
+    function enhanceMarkdown(root, docPath) {
+        // Resolve relative image paths against the current document directory under docs/
+        root.querySelectorAll('img').forEach(img => {
+            const src = img.getAttribute('src');
+            if (src) img.setAttribute('src', resolveDocAssetUrl(docPath, src));
+        });
+
+        // Rewrite relative .md links to SPA ?path= links (a README link opens its folder page)
+        root.querySelectorAll('a').forEach(a => {
+            const href = a.getAttribute('href');
+            if (!href || /^(https?:|mailto:|tel:|javascript:|#|\/|\?)/i.test(href)) return;
+            if (/\.md(#.*)?$/i.test(href)) {
+                const { path: targetPath, hash } = resolveDocPath(docPath, href);
+                const routed = routePath(targetPath);
+                a.setAttribute('href', `?path=${encodeURIComponent(routed)}${routed === targetPath ? hash : ''}`);
+            }
+        });
+
+        // Wrap tables in responsive divs for mobile horizontal scrolling
+        root.querySelectorAll('table').forEach(table => {
+            const wrapper = document.createElement('div');
+            wrapper.style.overflowX = 'auto';
+            wrapper.style.maxWidth = '100%';
+            wrapper.style.marginBottom = '24px';
+            wrapper.style.WebkitOverflowScrolling = 'touch';
+            table.parentNode.insertBefore(wrapper, table);
+            wrapper.appendChild(table);
+            table.style.marginBottom = '0'; // Remove inner margin
+        });
+
+        enhanceCodeBlocks(root);
+        enableImageZoom(root);
+
+        // SPA routing for internal markdown links (breadcrumbs and nav cards have their own handlers)
+        root.querySelectorAll('a:not(.nav-link)').forEach(a => {
+            const href = a.getAttribute('href');
+            if (href && href.includes('?path=')) {
+                a.addEventListener('click', (e) => {
+                    if (!isPlainClick(e)) return;
+                    e.preventDefault();
+                    const [queryPart, hashPart] = href.split('?')[1].split('#');
+                    const targetPath = new URLSearchParams(queryPart).get('path');
+                    if (targetPath) {
+                        window.history.pushState({ path: targetPath }, '', href);
+                        loadContent(targetPath).then(() => {
+                            if (hashPart) {
+                                let targetId = hashPart;
+                                try {
+                                    targetId = decodeURIComponent(hashPart);
+                                } catch (err) {
+                                    // Keep raw hash if decoding fails
+                                }
+                                const targetEl = document.getElementById(targetId);
+                                if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth' });
+                            }
+                        });
+                        currentPath = targetPath;
+                        loadTree();
+                    }
+                });
+            }
+        });
+    }
+
     function loadHome(historyMode = 'push') {
         if (globalConfig.homeDocument) {
             currentPath = globalConfig.homeDocument;
@@ -318,17 +414,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 childrenWrapper.appendChild(childrenContainer);
                 
                 // Check if we need to open this folder based on currentPath
-                const isOpen = currentPath.startsWith(item.path + '/');
+                const isOpen = currentPath === item.path || currentPath.startsWith(item.path + '/');
                 if (isOpen) {
                     childrenWrapper.classList.add('open');
                     iconElement.textContent = 'folder_open';
                 }
+                if (currentPath === item.path) itemDiv.classList.add('active');
 
                 itemDiv.addEventListener('click', (e) => {
                     if (!isPlainClick(e)) return;
                     e.preventDefault();
                     window.history.pushState({ path: item.path }, '', window.location.pathname + '?path=' + encodeURIComponent(item.path));
                     loadContent(item.path);
+                    document.querySelectorAll('.tree-item').forEach(el => el.classList.remove('active'));
+                    itemDiv.classList.add('active');
                     const isOpening = !childrenWrapper.classList.contains('open');
                     childrenWrapper.classList.toggle('open');
                     iconElement.textContent = isOpening ? 'folder_open' : 'folder';
@@ -424,6 +523,28 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     }
 
+    async function loadFolderReadme(path, folderNode) {
+        const box = markdownContainer.querySelector('.folder-readme');
+        if (!box) return;
+        try {
+            const response = await fetch(`docs/${folderNode.readme}`);
+            if (!response.ok) throw new Error(response.statusText);
+            let text = processTimeMacros(await response.text()).replace(/\r\n/g, '\n')
+                .replace(/^---\n[\s\S]*?\n---\n*/, '');
+            const h1 = text.match(/^#\s+(.+)$/m);
+            if (h1 && text.indexOf(h1[0]) < 10) text = text.replace(h1[0], ''); // already the page title
+            if (!box.isConnected || currentPath !== path) return; // navigated away meanwhile
+            box.innerHTML = marked.parse(text.trim());
+            enhanceMarkdown(box, folderNode.readme);
+            if (typeof buildTOC === 'function') buildTOC();
+        } catch (error) {
+            console.error('Failed to load folder README:', error);
+            box.remove();
+            const heading = markdownContainer.querySelector('.folder-contents-heading');
+            if (heading) heading.remove();
+        }
+    }
+
     function renderFolder(path, folderNode) {
         currentPath = path;
         
@@ -438,21 +559,28 @@ document.addEventListener('DOMContentLoaded', () => {
             let currentFolderPath = '';
             parts.forEach((p, index) => {
                 breadcrumbsHtml += `<md-icon style="font-size: 16px; opacity:0.5; vertical-align: middle;">chevron_right</md-icon> `;
+                currentFolderPath += (currentFolderPath ? '/' : '') + p;
+                const label = escapeHtml(folderLabel(currentFolderPath));
                 if (index === parts.length - 1) {
-                    breadcrumbsHtml += `<span class="breadcrumb-current" style="cursor:pointer; font-weight:500;">${p}</span>`;
+                    breadcrumbsHtml += `<span class="breadcrumb-current" style="cursor:pointer; font-weight:500;">${label}</span>`;
                 } else {
-                    currentFolderPath += (currentFolderPath ? '/' : '') + p;
-                    breadcrumbsHtml += `<a class="breadcrumb-folder nav-link" href="${pathHref(currentFolderPath)}" data-path="${currentFolderPath}" style="cursor:pointer; opacity:0.7;">${p}</a>`;
+                    breadcrumbsHtml += `<a class="breadcrumb-folder nav-link" href="${pathHref(currentFolderPath)}" data-path="${currentFolderPath}" style="cursor:pointer; opacity:0.7;">${label}</a>`;
                 }
             });
             breadcrumbsHtml += `</div>`;
             
-            const folderName = path.split('/').pop();
+            const folderName = (folderNode && folderNode.readmeTitle) || folderLabel(path);
             headerHtml = `
                 <div class="blog-header" style="margin-bottom: 32px; padding-bottom: 16px; border-bottom: 1px solid var(--md-sys-color-surface-variant); animation: fadeIn 0.3s ease;">
-                    <h1 style="margin: 0 0 16px 0; font-size: 32px; font-weight: 700;">${folderName}</h1>
+                    <h1 style="margin: 0 0 16px 0; font-size: 32px; font-weight: 700; line-height: 1.3;">${escapeHtml(folderName)}</h1>
                 </div>
             `;
+            if (folderNode && folderNode.readme) {
+                headerHtml += `
+                    <div class="folder-readme"></div>
+                    <h2 class="folder-contents-heading">In this folder</h2>
+                `;
+            }
         } else {
             let allPosts = [];
             function flattenTree(node) {
@@ -526,9 +654,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         slide.addEventListener('click', (e) => {
                             if (!isPlainClick(e)) return;
                             e.preventDefault();
-                            const targetPath = slide.getAttribute('data-path');
-                            window.history.pushState({ path: targetPath }, '', '/?path=' + encodeURIComponent(targetPath));
-                            loadContent(targetPath);
+                            navigateTo(slide.getAttribute('data-path'));
                         });
                     });
                     
@@ -582,9 +708,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                     el.addEventListener('click', (e) => {
                                         if (!isPlainClick(e)) return;
                                         e.preventDefault();
-                                        const targetPath = el.getAttribute('data-path');
-                                        window.history.pushState({ path: targetPath }, '', '/?path=' + encodeURIComponent(targetPath));
-                                        loadContent(targetPath);
+                                        navigateTo(el.getAttribute('data-path'));
                                     });
                                 });
                             }
@@ -664,7 +788,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? `<div style="font-size: 12px; color: var(--md-sys-color-on-surface-variant); white-space: nowrap; margin-left: auto;">${child.date}</div>`
                     : ``;
 
-                const descriptionText = isFolder ? 'Folder' : (child.excerpt || 'Document');
+                const postCount = isFolder ? countPosts(child) : 0;
+                const descriptionText = isFolder
+                    ? escapeHtml(`${postCount} post${postCount === 1 ? '' : 's'}${child.description ? ' · ' + child.description : ''}`)
+                    : (child.excerpt || 'Document');
 
                 listHtml += `
                     <a class="blog-card folder-card-item nav-link" href="${pathHref(clickPath)}" data-path="${clickPath}" style="padding: 16px; border-radius: 12px; border: 1px solid var(--md-sys-color-outline-variant); cursor: pointer; transition: background 0.2s; display: flex; align-items: center; gap: 16px;" onmouseover="this.style.background='var(--md-sys-color-surface-container)'" onmouseout="this.style.background='transparent'">
@@ -701,9 +828,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         
         markdownContainer.innerHTML = breadcrumbsHtml + headerHtml + listHtml;
-        markdownContainer.classList.remove('is-post');
+        // A folder with a README reads like a post: same line length, and a TOC once it loads
+        const hasReadme = !!(path && folderNode && folderNode.readme);
+        markdownContainer.classList.toggle('is-post', hasReadme);
         if (typeof clearTOC === 'function') clearTOC();
-        setPageTitle(path ? path.split('/').pop() : '');
+        setPageTitle(path ? ((folderNode && folderNode.readmeTitle) || folderLabel(path)) : '');
+        if (hasReadme) loadFolderReadme(path, folderNode);
         
         markdownContainer.querySelectorAll('.breadcrumb-folder').forEach(el => {
             el.addEventListener('click', (e) => {
@@ -723,9 +853,7 @@ document.addEventListener('DOMContentLoaded', () => {
             el.addEventListener('click', (e) => {
                 if (!isPlainClick(e)) return;
                 e.preventDefault();
-                const targetPath = el.getAttribute('data-path');
-                window.history.pushState({ path: targetPath }, '', window.location.pathname + '?path=' + encodeURIComponent(targetPath));
-                loadContent(targetPath);
+                navigateTo(el.getAttribute('data-path'));
             });
         });
         
@@ -739,7 +867,13 @@ document.addEventListener('DOMContentLoaded', () => {
             loadHome('push');
             return;
         }
-        
+
+        const routed = routePath(path);
+        if (routed !== path) {
+            window.history.replaceState({ path: routed }, '', pathHref(routed));
+            path = routed;
+        }
+
         currentPath = path;
         
         // Add loading state
@@ -835,8 +969,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     breadcrumbsHtml += `<span class="breadcrumb-current" style="cursor:pointer; font-weight:500; opacity:0.8; transition:opacity 0.2s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.8" title="Reload ${escapeHtml(plainTitle)}">${escapeHtml(plainTitle)}</span>`;
                 } else {
                     currentFolderPath += (currentFolderPath ? '/' : '') + p;
+                    const label = escapeHtml(folderLabel(currentFolderPath));
                     // Folder (clickable)
-                    breadcrumbsHtml += `<a class="breadcrumb-folder nav-link" href="${pathHref(currentFolderPath)}" data-path="${currentFolderPath}" style="cursor:pointer; opacity:0.7; transition:opacity 0.2s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.7" title="Load folder ${p}">${p}</a>`;
+                    breadcrumbsHtml += `<a class="breadcrumb-folder nav-link" href="${pathHref(currentFolderPath)}" data-path="${currentFolderPath}" style="cursor:pointer; opacity:0.7; transition:opacity 0.2s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.7" title="${label}">${label}</a>`;
                 }
             });
             breadcrumbsHtml += `</div>`;
@@ -865,66 +1000,7 @@ document.addEventListener('DOMContentLoaded', () => {
             markdownContainer.classList.add('is-post');
             setPageTitle(plainTitle);
 
-            // Resolve relative image paths against the current document directory under docs/
-            markdownContainer.querySelectorAll('img').forEach(img => {
-                const src = img.getAttribute('src');
-                if (src) img.setAttribute('src', resolveDocAssetUrl(path, src));
-            });
-
-            // Rewrite relative .md links to SPA ?path= links
-            markdownContainer.querySelectorAll('a').forEach(a => {
-                const href = a.getAttribute('href');
-                if (!href || /^(https?:|mailto:|tel:|javascript:|#|\/|\?)/i.test(href)) return;
-                if (/\.md(#.*)?$/i.test(href)) {
-                    const { path: targetPath, hash } = resolveDocPath(path, href);
-                    a.setAttribute('href', `?path=${encodeURIComponent(targetPath)}${hash}`);
-                }
-            });
-
-            // Wrap tables in responsive divs for mobile horizontal scrolling
-            markdownContainer.querySelectorAll('table').forEach(table => {
-                const wrapper = document.createElement('div');
-                wrapper.style.overflowX = 'auto';
-                wrapper.style.maxWidth = '100%';
-                wrapper.style.marginBottom = '24px';
-                wrapper.style.WebkitOverflowScrolling = 'touch';
-                table.parentNode.insertBefore(wrapper, table);
-                wrapper.appendChild(table);
-                table.style.marginBottom = '0'; // Remove inner margin
-            });
-
-            enhanceCodeBlocks(markdownContainer);
-            enableImageZoom(markdownContainer);
-
-            // SPA routing for internal markdown links (breadcrumbs have their own handlers below)
-            markdownContainer.querySelectorAll('a:not(.nav-link)').forEach(a => {
-                const href = a.getAttribute('href');
-                if (href && href.includes('?path=')) {
-                    a.addEventListener('click', (e) => {
-                        if (!isPlainClick(e)) return;
-                        e.preventDefault();
-                        const [queryPart, hashPart] = href.split('?')[1].split('#');
-                        const targetPath = new URLSearchParams(queryPart).get('path');
-                        if (targetPath) {
-                            window.history.pushState({ path: targetPath }, '', href);
-                            loadContent(targetPath).then(() => {
-                                if (hashPart) {
-                                    let targetId = hashPart;
-                                    try {
-                                        targetId = decodeURIComponent(hashPart);
-                                    } catch (err) {
-                                        // Keep raw hash if decoding fails
-                                    }
-                                    const targetEl = document.getElementById(targetId);
-                                    if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth' });
-                                }
-                            });
-                            currentPath = targetPath;
-                            loadTree();
-                        }
-                    });
-                }
-            });
+            enhanceMarkdown(markdownContainer, path);
 
             // Add click listeners to breadcrumbs
             const homeLink = markdownContainer.querySelector('.breadcrumb-home');
@@ -968,6 +1044,34 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 `;
                 markdownContainer.insertAdjacentHTML('beforeend', footerHtml);
+            }
+
+            // Previous / next post in the same folder, unless the post links them itself
+            const hasOwnNav = /(이전|다음)\s*:\s*\[|\[\s*(←\s*)?(이전|다음)\s*:/.test(markdownText);
+            if (!hasOwnNav) {
+                const parentDir = dirOf(path);
+                const parentNode = parentDir ? findNodeInTree(parentDir, globalTreeData) : { children: globalTreeData };
+                const siblings = ((parentNode && parentNode.children) || []).filter(c => c.type === 'file');
+                const index = siblings.findIndex(c => c.path === path);
+                if (index >= 0 && siblings.length > 1) {
+                    const card = (post, dir) => post ? `
+                        <a class="post-nav-link ${dir} nav-link" href="${pathHref(post.path)}" data-path="${escapeHtml(post.path)}">
+                            <span class="post-nav-label">${dir === 'prev' ? '<md-icon>arrow_back</md-icon>Previous' : 'Next<md-icon>arrow_forward</md-icon>'}</span>
+                            <span class="post-nav-title">${escapeHtml(post.title || post.name)}</span>
+                        </a>` : '';
+                    markdownContainer.insertAdjacentHTML('beforeend', `
+                        <nav class="post-nav" aria-label="${escapeHtml(folderLabel(parentDir) || 'Posts')}">
+                            ${card(siblings[index - 1], 'prev')}${card(siblings[index + 1], 'next')}
+                        </nav>
+                    `);
+                    markdownContainer.querySelectorAll('.post-nav-link').forEach(el => {
+                        el.addEventListener('click', (e) => {
+                            if (!isPlainClick(e)) return;
+                            e.preventDefault();
+                            navigateTo(el.getAttribute('data-path'));
+                        });
+                    });
+                }
             }
 
             // Scroll to top
@@ -1066,8 +1170,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     } else {
                         snippet = text.substring(0, 100) + (text.length > 100 ? '…' : '');
                     }
-                    const folder = item.path.split('/').slice(0, -1).join(' › ');
-                    return { path: item.path, title, folder, snippet, score };
+                    // A README is shown on its folder page
+                    const target = routePath(item.path);
+                    const isFolder = target !== item.path;
+                    const folder = folderTrail(dirOf(target));
+                    return { path: target, title, folder, snippet, score, isFolder };
                 }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 20);
                 
                 if (data.length === 0) {
@@ -1078,7 +1185,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 searchResults.innerHTML = data.map(item => `
                     <a class="search-result-item nav-link" href="${escapeHtml(pathHref(item.path))}" data-path="${escapeHtml(item.path)}" style="display: block; padding: 12px; border-radius: 8px; cursor: pointer; transition: background 0.2s;">
                         <div style="font-weight: 500; display:flex; align-items:center; gap:8px; word-break: keep-all;">
-                            <md-icon style="font-size:18px; flex-shrink:0;">description</md-icon>
+                            <md-icon style="font-size:18px; flex-shrink:0;">${item.isFolder ? 'folder' : 'description'}</md-icon>
                             <span>${highlightTerms(item.title, terms)}</span>
                         </div>
                         ${item.folder ? `<div style="font-size: 12px; color: var(--md-sys-color-primary); margin-top: 2px; padding-left: 26px;">${escapeHtml(item.folder)}</div>` : ''}
