@@ -60,6 +60,99 @@ document.addEventListener('DOMContentLoaded', () => {
         document.title = title ? `${title} · ${site}` : site;
     }
 
+    // Code blocks: syntax colors (highlight.js, colors from the theme), language label, copy button
+    if (typeof hljs !== 'undefined') hljs.configure({ ignoreUnescapedHTML: true });
+    const PLAIN_LANGS = ['', 'text', 'plaintext', 'txt', 'output', 'console'];
+
+    function enhanceCodeBlocks(root) {
+        root.querySelectorAll('pre > code').forEach(code => {
+            const pre = code.parentElement;
+            if (pre.parentElement && pre.parentElement.classList.contains('code-block')) return;
+            const langClass = [...code.classList].find(c => c.startsWith('language-'));
+            const lang = langClass ? langClass.slice('language-'.length).toLowerCase() : '';
+
+            if (typeof hljs !== 'undefined' && !PLAIN_LANGS.includes(lang) && hljs.getLanguage(lang)) {
+                try { hljs.highlightElement(code); } catch (e) { /* leave the block uncoloured */ }
+            }
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'code-block';
+            const header = document.createElement('div');
+            header.className = 'code-block-header';
+            const label = document.createElement('span');
+            label.className = 'code-block-lang';
+            label.textContent = PLAIN_LANGS.includes(lang) ? '' : lang;
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'code-copy-btn';
+            copyBtn.setAttribute('aria-label', 'Copy code');
+            copyBtn.title = 'Copy';
+            copyBtn.innerHTML = '<md-icon>content_copy</md-icon><span>Copy</span>';
+            copyBtn.addEventListener('click', async () => {
+                const text = code.innerText.replace(/\n$/, '');
+                let ok = false;
+                try {
+                    await navigator.clipboard.writeText(text);
+                    ok = true;
+                } catch (e) {
+                    // Older browsers / insecure context: copy through a temporary textarea
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+                    ta.remove();
+                }
+                copyBtn.innerHTML = ok ? '<md-icon>check</md-icon><span>Copied</span>' : '<md-icon>error</md-icon><span>Failed</span>';
+                clearTimeout(copyBtn._resetTimer);
+                copyBtn._resetTimer = setTimeout(() => {
+                    copyBtn.innerHTML = '<md-icon>content_copy</md-icon><span>Copy</span>';
+                }, 1500);
+            });
+            header.appendChild(label);
+            header.appendChild(copyBtn);
+
+            pre.parentNode.insertBefore(wrapper, pre);
+            wrapper.appendChild(header);
+            wrapper.appendChild(pre);
+        });
+    }
+
+    // Click an image in a post to see it large (diagrams get small in the reading column)
+    let zoomOverlay = null;
+    function closeImageZoom() {
+        if (zoomOverlay) zoomOverlay.classList.remove('open');
+    }
+    function openImageZoom(img) {
+        if (!zoomOverlay) {
+            zoomOverlay = document.createElement('div');
+            zoomOverlay.className = 'img-zoom-overlay';
+            zoomOverlay.setAttribute('role', 'dialog');
+            zoomOverlay.setAttribute('aria-label', 'Enlarged image');
+            zoomOverlay.innerHTML = '<img alt=""><button type="button" class="img-zoom-close" aria-label="Close"><md-icon>close</md-icon></button>';
+            zoomOverlay.addEventListener('click', closeImageZoom);
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeImageZoom();
+            });
+            document.body.appendChild(zoomOverlay);
+        }
+        const big = zoomOverlay.querySelector('img');
+        big.src = img.currentSrc || img.src;
+        big.alt = img.alt || '';
+        // Vector images can be scaled up to the screen; raster images stop at their real size
+        big.classList.toggle('is-vector', /\.svg(\?|#|$)/i.test(big.src));
+        zoomOverlay.classList.add('open');
+    }
+    function enableImageZoom(root) {
+        root.querySelectorAll('img').forEach(img => {
+            if (img.closest('a')) return;
+            img.classList.add('zoomable');
+            img.addEventListener('click', () => openImageZoom(img));
+        });
+    }
+
     // Wrap each search word in <mark>; everything else is escaped
     function highlightTerms(text, terms) {
         const lower = text.toLowerCase();
@@ -799,6 +892,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 wrapper.appendChild(table);
                 table.style.marginBottom = '0'; // Remove inner margin
             });
+
+            enhanceCodeBlocks(markdownContainer);
+            enableImageZoom(markdownContainer);
 
             // SPA routing for internal markdown links (breadcrumbs have their own handlers below)
             markdownContainer.querySelectorAll('a:not(.nav-link)').forEach(a => {

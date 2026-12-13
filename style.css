@@ -872,3 +872,162 @@ a.nav-link {
 .markdown-body a.nav-link:hover {
   text-decoration: none;
 }
+
+/* Code blocks: header with language + copy button above the code */
+.markdown-body .code-block {
+  margin: 16px 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: var(--md-sys-color-surface-variant);
+}
+.markdown-body .code-block pre {
+  margin: 0;
+  border-radius: 0;
+}
+.code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px 4px 16px;
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 6%, var(--md-sys-color-surface-variant));
+}
+.code-block-lang {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.code-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.code-copy-btn md-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+.code-copy-btn:hover {
+  background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+}
+
+/* Syntax colors from the theme palette, so they follow the chosen color and dark mode */
+.hljs-comment,
+.hljs-quote {
+  color: var(--md-sys-color-outline, #79747e);
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-doctag {
+  color: var(--md-sys-color-primary, #6750a4);
+  font-weight: 600;
+}
+.hljs-type,
+.hljs-built_in,
+.hljs-title.class_,
+.hljs-meta {
+  color: var(--md-sys-color-secondary, #625b71);
+  font-weight: 600;
+}
+.hljs-string,
+.hljs-char,
+.hljs-regexp,
+.hljs-meta .hljs-string,
+.hljs-addition {
+  color: var(--md-sys-color-tertiary, #7d5260);
+}
+.hljs-number,
+.hljs-literal,
+.hljs-symbol,
+.hljs-deletion {
+  color: var(--md-sys-color-error, #b3261e);
+}
+.hljs-title.function_,
+.hljs-section,
+.hljs-attr,
+.hljs-attribute {
+  color: color-mix(in srgb, var(--md-sys-color-primary, #6750a4) 65%, var(--md-sys-color-on-surface, #1c1b1f));
+}
+.hljs-variable,
+.hljs-template-variable,
+.hljs-params {
+  color: inherit;
+}
+
+/* Image zoom */
+.markdown-body img.zoomable {
+  cursor: zoom-in;
+}
+.img-zoom-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  overflow: auto;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.82);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  cursor: zoom-out;
+}
+.img-zoom-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.img-zoom-overlay img {
+  margin: auto; /* centered when smaller than the screen, pannable when larger */
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+  background: var(--md-sys-color-background);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+.img-zoom-overlay img.is-vector {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+  box-shadow: none;
+}
+.img-zoom-close {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+/* Phones: show the image at its real size and let it be panned, since fitting a wide
+   diagram to a portrait screen would not make it any bigger */
+@media (max-width: 768px) {
+  .img-zoom-overlay {
+    padding: 16px;
+  }
+  .img-zoom-overlay img,
+  .img-zoom-overlay img.is-vector {
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    min-width: calc(100vw - 32px);
+    flex-shrink: 0;
+    object-fit: unset;
+  }
+}
