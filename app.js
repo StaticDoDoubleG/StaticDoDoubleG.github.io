@@ -36,6 +36,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // Site root: index.html and the pages ghp_build.js generates set a <base> pointing at it,
     // so relative URLs (tree.json, docs/...) keep working after the address changes.
     const SITE_ROOT = new URL('./', document.baseURI).pathname;
+    // After a GitHub sign-in, giscus comes back to the post with ?giscus=<session>. giscus's own script
+    // only picks it up when it loads, which is later (when the comments come into view) and after this
+    // page has already rewritten its address, so keep the session here the way giscus would.
+    {
+        const session = new URLSearchParams(window.location.search).get('giscus');
+        if (session) {
+            try { localStorage.setItem('giscus-session', JSON.stringify(session)); } catch (e) {}
+            const url = new URL(window.location.href);
+            url.searchParams.delete('giscus');
+            window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+        }
+    }
     let currentPath = pathFromLocation();
     let globalTreeData = [];
     let currentMarkdown = '';
