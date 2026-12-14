@@ -179,7 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
         script.crossOrigin = 'anonymous';
         const attrs = {
             repo: g.repo, 'repo-id': g.repoId, category: g.category || 'Announcements', 'category-id': g.categoryId,
-            mapping: 'pathname', strict: '1', 'reactions-enabled': '1', 'emit-metadata': '0', 'input-position': 'top',
+            mapping: 'pathname', strict: '0', 'reactions-enabled': '1', 'emit-metadata': '0', 'input-position': 'bottom',
             theme: document.documentElement.dataset.scheme === 'dark' ? 'dark' : 'light', lang: 'ko', loading: 'lazy'
         };
         Object.entries(attrs).forEach(([k, v]) => script.setAttribute('data-' + k, v));
