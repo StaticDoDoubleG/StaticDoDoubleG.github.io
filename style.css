@@ -873,6 +873,68 @@ a.nav-link {
   text-decoration: none;
 }
 
+/* Section link button after each heading: shown on hover, always (faintly) on touch screens */
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4 {
+  scroll-margin-top: 16px;
+}
+.markdown-body a.heading-anchor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: 6px;
+  vertical-align: middle;
+  border-radius: 50%;
+  color: var(--md-sys-color-outline);
+  opacity: 0;
+  transition: opacity 0.15s, background-color 0.15s, color 0.15s;
+}
+.markdown-body a.heading-anchor md-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+.markdown-body h2:hover .heading-anchor,
+.markdown-body h3:hover .heading-anchor,
+.markdown-body h4:hover .heading-anchor,
+.markdown-body a.heading-anchor:focus-visible {
+  opacity: 1;
+}
+.markdown-body a.heading-anchor:hover {
+  color: var(--md-sys-color-primary);
+  background-color: var(--md-sys-color-surface-container-high);
+}
+@media (hover: none) {
+  .markdown-body a.heading-anchor {
+    opacity: 0.45;
+  }
+}
+
+/* Short confirmation message ("Link copied") */
+.app-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 32px;
+  transform: translate(-50%, 16px);
+  z-index: 1000;
+  padding: 12px 20px;
+  border-radius: 8px;
+  background-color: var(--md-sys-color-inverse-surface, #313033);
+  color: var(--md-sys-color-inverse-on-surface, #f4eff4);
+  font-size: 14px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.app-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
 /* Previous / next post cards at the end of a post */
 .post-nav {
   display: grid;

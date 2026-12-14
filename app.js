@@ -121,6 +121,103 @@ document.addEventListener('DOMContentLoaded', () => {
         loadTree(); // re-render the sidebar so the current item is open and highlighted
     }
 
+    async function copyText(text) {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch (e) {
+            // Older browsers / insecure context: copy through a temporary textarea
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+            ta.remove();
+            return ok;
+        }
+    }
+
+    // Short message at the bottom of the screen
+    function showToast(message) {
+        let toast = document.getElementById('app-toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'app-toast';
+            toast.className = 'app-toast';
+            toast.setAttribute('role', 'status');
+            document.body.appendChild(toast);
+        }
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toast._hideTimer);
+        toast._hideTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+
+    // Section links: ids from the heading text, so an address can point at a section
+    // (…/post.html#2-행렬-곱과-affine), and a link button on each heading copies that address.
+    function headingSlug(text) {
+        return text.trim().toLowerCase()
+            .replace(/[^\p{L}\p{N}\s_-]/gu, '')   // drop punctuation, keep letters (Korean too) and digits
+            .replace(/\s+/g, '-')
+            .replace(/-+/g, '-')
+            .replace(/^-+|-+$/g, '') || 'section';
+    }
+    // The heading as shown: rendered math without KaTeX's hidden TeX copy, without the link button
+    function headingClone(h) {
+        const clone = h.cloneNode(true);
+        clone.querySelectorAll('.katex-mathml, .heading-anchor').forEach(el => el.remove());
+        return clone;
+    }
+    function sectionHref(id) {
+        return pathHref(currentPath) + '#' + encodeURIComponent(id);
+    }
+    function addHeadingAnchors(root) {
+        const used = new Set();
+        root.querySelectorAll('h2, h3, h4').forEach(h => {
+            if (h.closest('.blog-header') || h.querySelector('.heading-anchor')) return;
+            const base = headingSlug(headingClone(h).textContent);
+            let id = base;
+            for (let n = 1; used.has(id) || (document.getElementById(id) && document.getElementById(id) !== h); n++) {
+                id = `${base}-${n}`;
+            }
+            used.add(id);
+            h.id = id;
+
+            const link = document.createElement('a');
+            link.className = 'heading-anchor nav-link';
+            link.href = sectionHref(id);
+            link.title = 'Copy link to this section';
+            link.setAttribute('aria-label', 'Copy link to this section');
+            link.innerHTML = '<md-icon>link</md-icon>';
+            link.addEventListener('click', async (e) => {
+                if (!isPlainClick(e)) return; // Ctrl/Cmd+click: open the section in a new tab
+                e.preventDefault();
+                window.history.replaceState(window.history.state, '', link.getAttribute('href'));
+                h.scrollIntoView({ behavior: 'smooth' });
+                const ok = await copyText(link.href);
+                showToast(ok ? 'Link copied' : 'Could not copy the link');
+            });
+            h.appendChild(link);
+        });
+    }
+    // Element for the #anchor of an address; heading-N is the older numbered form
+    function findSection(anchor) {
+        if (!anchor) return null;
+        let id = anchor;
+        try { id = decodeURIComponent(anchor); } catch (e) { /* keep raw */ }
+        const el = document.getElementById(id);
+        if (el) return el;
+        const old = /^heading-(\d+)$/.exec(id);
+        return old ? markdownContainer.querySelectorAll('h2, h3')[Number(old[1])] || null : null;
+    }
+    function scrollToSection(anchor, smooth = true) {
+        const el = findSection(anchor);
+        if (el) el.scrollIntoView(smooth ? { behavior: 'smooth' } : undefined);
+    }
+
     // Code blocks: syntax colors (highlight.js, colors from the theme), language label, copy button
     if (typeof hljs !== 'undefined') hljs.configure({ ignoreUnescapedHTML: true });
     const PLAIN_LANGS = ['', 'text', 'plaintext', 'txt', 'output', 'console'];
@@ -150,22 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
             copyBtn.title = 'Copy';
             copyBtn.innerHTML = '<md-icon>content_copy</md-icon><span>Copy</span>';
             copyBtn.addEventListener('click', async () => {
-                const text = code.innerText.replace(/\n$/, '');
-                let ok = false;
-                try {
-                    await navigator.clipboard.writeText(text);
-                    ok = true;
-                } catch (e) {
-                    // Older browsers / insecure context: copy through a temporary textarea
-                    const ta = document.createElement('textarea');
-                    ta.value = text;
-                    ta.style.position = 'fixed';
-                    ta.style.opacity = '0';
-                    document.body.appendChild(ta);
-                    ta.select();
-                    try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
-                    ta.remove();
-                }
+                const ok = await copyText(code.innerText.replace(/\n$/, ''));
                 copyBtn.innerHTML = ok ? '<md-icon>check</md-icon><span>Copied</span>' : '<md-icon>error</md-icon><span>Failed</span>';
                 clearTimeout(copyBtn._resetTimer);
                 copyBtn._resetTimer = setTimeout(() => {
@@ -326,17 +408,6 @@ document.addEventListener('DOMContentLoaded', () => {
         enableImageZoom(root);
 
         // SPA routing for internal markdown links (breadcrumbs and nav cards have their own handlers)
-        const scrollToAnchor = (anchor) => {
-            if (!anchor) return;
-            let targetId = anchor;
-            try {
-                targetId = decodeURIComponent(anchor);
-            } catch (err) {
-                // Keep raw hash if decoding fails
-            }
-            const targetEl = document.getElementById(targetId);
-            if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth' });
-        };
         root.querySelectorAll('a:not(.nav-link)').forEach(a => {
             const targetPath = a.dataset.path;
             const anchor = a.dataset.anchor;
@@ -345,11 +416,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!isPlainClick(e)) return;
                 e.preventDefault();
                 if (!targetPath) { // same page
-                    scrollToAnchor(anchor);
+                    scrollToSection(anchor);
                     return;
                 }
                 window.history.pushState({ path: targetPath }, '', a.getAttribute('href'));
-                loadContent(targetPath).then(() => scrollToAnchor(anchor));
+                loadContent(targetPath).then(() => scrollToSection(anchor));
                 currentPath = targetPath;
                 loadTree();
             });
@@ -578,6 +649,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!box.isConnected || currentPath !== path) return; // navigated away meanwhile
             box.innerHTML = marked.parse(text.trim());
             enhanceMarkdown(box, folderNode.readme);
+            addHeadingAnchors(markdownContainer);
             if (typeof buildTOC === 'function') buildTOC();
         } catch (error) {
             console.error('Failed to load folder README:', error);
@@ -875,7 +947,7 @@ document.addEventListener('DOMContentLoaded', () => {
         markdownContainer.classList.toggle('is-post', hasReadme);
         if (typeof clearTOC === 'function') clearTOC();
         setPageTitle(path ? ((folderNode && folderNode.readmeTitle) || folderLabel(path)) : '');
-        if (hasReadme) loadFolderReadme(path, folderNode);
+        const readmeLoaded = hasReadme ? loadFolderReadme(path, folderNode) : null;
         
         markdownContainer.querySelectorAll('.breadcrumb-folder').forEach(el => {
             el.addEventListener('click', (e) => {
@@ -902,6 +974,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window.innerWidth <= 768) {
             sidebar.classList.add('hidden');
         }
+
+        return readmeLoaded;
     }
 
     async function loadContent(path) {
@@ -924,8 +998,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const normalizedPath = path.endsWith('.md') ? path.slice(0, -3) : path;
         const node = findNodeInTree(normalizedPath, globalTreeData);
         if (node && node.type === 'folder' && !path.endsWith('.md')) {
-            renderFolder(normalizedPath, node);
-            return;
+            return renderFolder(normalizedPath, node);
         }
 
         try {
@@ -1074,6 +1147,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             });
 
+            addHeadingAnchors(markdownContainer);
             if (typeof buildTOC === 'function') buildTOC();
 
             // Prefer the git date from tree.json; the Last-Modified header is only the deploy time
@@ -1138,7 +1212,8 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('popstate', (event) => {
         const path = pathFromLocation();
         if (path) {
-            loadContent(path);
+            const anchor = window.location.hash.slice(1);
+            loadContent(path).then(() => scrollToSection(anchor, false));
             
             // Re-fetch tree to update active state and open folders
             currentPath = path;
@@ -1726,11 +1801,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             const levelClass = h.tagName.toLowerCase() === 'h2' ? 'toc-h2' : 'toc-h3';
             // KaTeX keeps the TeX source in a hidden MathML copy; drop it so only the rendered math is shown
-            const clone = h.cloneNode(true);
-            clone.querySelectorAll('.katex-mathml').forEach(el => el.remove());
+            const clone = headingClone(h);
             const label = clone.textContent.trim();
             // full address: a bare #id would resolve against <base>, i.e. the home page
-            tocHtml += `<a href="${pathHref(currentPath)}#${encodeURIComponent(h.id)}" data-target="${escapeHtml(h.id)}" class="toc-link ${levelClass}" title="${escapeHtml(label)}">${clone.innerHTML}</a>`;
+            tocHtml += `<a href="${sectionHref(h.id)}" data-target="${escapeHtml(h.id)}" class="toc-link ${levelClass}" title="${escapeHtml(label)}">${clone.innerHTML}</a>`;
         });
         
         if (mobileTocContent) mobileTocContent.innerHTML = tocHtml;
@@ -1743,6 +1817,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!isPlainClick(e)) return; // Ctrl/Cmd+click opens the section in a new tab
                 e.preventDefault();
                 const targetId = link.dataset.target;
+                window.history.replaceState(window.history.state, '', link.getAttribute('href'));
                 const targetEl = document.getElementById(targetId);
                 if (targetEl) {
                     mainContentArea.scrollTo({
@@ -1805,13 +1880,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.history.replaceState({ path: currentPath }, '', canonical + window.location.hash);
             }
             const anchor = window.location.hash.slice(1);
-            loadContent(currentPath).then(() => {
-                if (!anchor) return;
-                let id = anchor;
-                try { id = decodeURIComponent(anchor); } catch (e) { /* keep raw */ }
-                const el = document.getElementById(id);
-                if (el) el.scrollIntoView();
-            });
+            loadContent(currentPath).then(() => scrollToSection(anchor, false));
         } else {
             loadHome('replace');
         }
