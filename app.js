@@ -159,6 +159,91 @@ document.addEventListener('DOMContentLoaded', () => {
         return Math.max(1, Math.round(seconds / 60));
     }
 
+    // Comments under each post, configured in settings.json "comments":
+    //   giscus: GitHub account, stored in this repository's Discussions
+    //   waline: no account needed, stored on your own Waline server
+    // With both, tabs let the reader choose (remembered). Loaded only when the comments come into view.
+    // A post can turn them off with "comments: false" in its frontmatter.
+    function commentProviders() {
+        const c = globalConfig.comments || {};
+        const list = [];
+        if (c.giscus && c.giscus.repo && c.giscus.repoId && c.giscus.categoryId) list.push({ id: 'giscus', label: 'GitHub 계정으로' });
+        if (c.waline && c.waline.serverURL) list.push({ id: 'waline', label: '계정 없이' });
+        return list;
+    }
+    function mountGiscus(box) {
+        const g = globalConfig.comments.giscus;
+        const script = document.createElement('script');
+        script.src = 'https://giscus.app/client.js';
+        script.async = true;
+        script.crossOrigin = 'anonymous';
+        const attrs = {
+            repo: g.repo, 'repo-id': g.repoId, category: g.category || 'Announcements', 'category-id': g.categoryId,
+            mapping: 'pathname', strict: '1', 'reactions-enabled': '1', 'emit-metadata': '0', 'input-position': 'top',
+            theme: document.documentElement.dataset.scheme === 'dark' ? 'dark' : 'light', lang: 'ko', loading: 'lazy'
+        };
+        Object.entries(attrs).forEach(([k, v]) => script.setAttribute('data-' + k, v));
+        box.appendChild(script);
+    }
+    async function mountWaline(box) {
+        const w = globalConfig.comments.waline;
+        if (!document.getElementById('waline-css')) {
+            const css = document.createElement('link');
+            css.id = 'waline-css';
+            css.rel = 'stylesheet';
+            css.href = 'https://unpkg.com/@waline/client@v3/dist/waline.css';
+            document.head.appendChild(css);
+        }
+        const { init } = await import('https://unpkg.com/@waline/client@v3/dist/waline.js');
+        init({ el: box, serverURL: w.serverURL, path: window.location.pathname, lang: 'ko', dark: 'html[data-scheme="dark"]' });
+    }
+    function renderComments() {
+        const providers = commentProviders();
+        if (!providers.length) return;
+        let saved = null;
+        try { saved = localStorage.getItem('commentProvider'); } catch (e) { /* private mode */ }
+        let active = providers.some(p => p.id === saved) ? saved : providers[0].id;
+
+        const section = document.createElement('section');
+        section.className = 'comments';
+        section.innerHTML = `
+            <div class="comments-heading">Comments</div>
+            ${providers.length > 1 ? `<div class="comments-tabs" role="tablist">${providers.map(p =>
+                `<button type="button" role="tab" class="comments-tab" data-provider="${p.id}">${p.label}</button>`).join('')}</div>` : ''}
+            ${providers.map(p => `<div class="comments-panel" data-provider="${p.id}"></div>`).join('')}
+        `;
+        markdownContainer.appendChild(section);
+
+        const mounted = new Set();
+        let visible = false;
+        const show = () => {
+            section.querySelectorAll('.comments-tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.provider === active)));
+            section.querySelectorAll('.comments-panel').forEach(panel => {
+                const on = panel.dataset.provider === active;
+                panel.hidden = !on;
+                if (on && visible && !mounted.has(active)) {
+                    mounted.add(active);
+                    (active === 'giscus' ? Promise.resolve(mountGiscus(panel)) : mountWaline(panel)).catch(err => {
+                        console.error('Failed to load comments:', err);
+                        panel.textContent = 'Could not load comments.';
+                    });
+                }
+            });
+        };
+        section.querySelectorAll('.comments-tab').forEach(tab => tab.addEventListener('click', () => {
+            active = tab.dataset.provider;
+            try { localStorage.setItem('commentProvider', active); } catch (e) { /* private mode */ }
+            show();
+        }));
+        show();
+        new IntersectionObserver((entries, observer) => {
+            if (!entries.some(e => e.isIntersecting)) return;
+            observer.disconnect();
+            visible = true;
+            show();
+        }, { root: mainContentArea, rootMargin: '400px' }).observe(section);
+    }
+
     // Short message at the bottom of the screen
     function showToast(message) {
         let toast = document.getElementById('app-toast');
@@ -1056,6 +1141,7 @@ document.addEventListener('DOMContentLoaded', () => {
             let contentToParse = processedText;
             let postAuthor = globalConfig.authorName || 'Admin';
             let postDate = '';
+            let commentsOff = false;
             
             // Extract frontmatter
             const fmMatch = contentToParse.match(/^---\n([\s\S]*?)\n---/);
@@ -1065,6 +1151,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (authorMatch) postAuthor = authorMatch[1].trim();
                 const dateMatch = fm.match(/^date:\s*(.+)$/m);
                 if (dateMatch) postDate = dateMatch[1].trim();
+                if (/^comments:\s*(false|no|off)\s*$/mi.test(fm)) commentsOff = true;
                 
                 contentToParse = contentToParse.replace(/^---\n[\s\S]*?\n---\n*/, '').trim();
             }
@@ -1217,6 +1304,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                 }
             }
+
+            if (!commentsOff) renderComments();
 
             // Scroll to top
             document.getElementById('main-content').scrollTop = 0;
@@ -1421,6 +1510,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const theme = themeFromSourceColor(argbFromHex(currentSettings.primaryColor || '#6750A4'));
         applyTheme(theme, { target: document.documentElement, dark: isDark });
         
+        // Comment widgets follow the light/dark theme
+        document.documentElement.dataset.scheme = isDark ? 'dark' : 'light';
+        const giscusFrame = document.querySelector('iframe.giscus-frame');
+        if (giscusFrame) giscusFrame.contentWindow.postMessage({ giscus: { setConfig: { theme: isDark ? 'dark' : 'light' } } }, 'https://giscus.app');
+
         // Ensure color-scheme is set for native elements (scrollbars, etc)
         document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
     }

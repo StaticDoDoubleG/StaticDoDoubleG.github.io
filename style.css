@@ -935,6 +935,38 @@ a.nav-link {
   transform-origin: 0 50%;
 }
 
+/* Comments under a post */
+.comments {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+.comments-heading {
+  font-size: 20px;
+  font-weight: 500;
+  margin-bottom: 16px;
+}
+.comments-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.comments-tab {
+  font: inherit;
+  font-size: 14px;
+  padding: 6px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+}
+.comments-tab[aria-selected="true"] {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: transparent;
+}
+
 /* Short confirmation message ("Link copied") */
 .app-toast {
   position: fixed;

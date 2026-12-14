@@ -1,8 +1,19 @@
 {
-    "siteTitle":  "StaticDoDoubleG's Blog",
-    "homeDocument":  "",
-    "faviconUrl":  "",
-    "customFontUrl":  "assets/fonts/General.ttf",
-    "customFont":  "GoogleSans",
-    "authorName":  "dogg"
+    "siteTitle": "StaticDoDoubleG's Blog",
+    "homeDocument": "",
+    "faviconUrl": "",
+    "customFontUrl": "assets/fonts/General.ttf",
+    "customFont": "GoogleSans",
+    "authorName": "dogg",
+    "comments": {
+        "giscus": {
+            "repo": "StaticDoDoubleG/StaticDoDoubleG.github.io",
+            "repoId": "R_kgDOOm9vxg",
+            "category": "Announcements",
+            "categoryId": ""
+        },
+        "waline": {
+            "serverURL": ""
+        }
+    }
 }
