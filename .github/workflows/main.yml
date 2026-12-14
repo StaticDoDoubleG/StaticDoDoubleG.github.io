@@ -27,9 +27,10 @@ jobs:
         with:
           node-version: 22
       - name: Install build tools
-        # marked renders each post into its own page (p/...) for search engines and link previews.
+        # marked renders each post into its own page (p/...) for search engines and link previews;
+        # material-color-utilities makes the giscus comment themes in the blog's colors.
         # Installed outside the site folder so node_modules is not published.
-        run: npm install --prefix "$RUNNER_TEMP/build-deps" --no-audit --no-fund marked@18.4.1
+        run: npm install --prefix "$RUNNER_TEMP/build-deps" --no-audit --no-fund marked@18.4.1 @material/material-color-utilities@0.4.0
       - name: Build static assets
         env:
           BUILD_DEPS: ${{ runner.temp }}/build-deps/node_modules

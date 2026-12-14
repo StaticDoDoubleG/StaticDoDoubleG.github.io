@@ -1,4 +1,4 @@
-import { themeFromSourceColor, applyTheme, argbFromHex } from "https://esm.run/@material/material-color-utilities@0.4.0";
+import { themeFromSourceColor, applyTheme, argbFromHex, Hct } from "https://esm.run/@material/material-color-utilities@0.4.0";
 
 document.addEventListener('DOMContentLoaded', () => {
     // Enable KaTeX support in marked.js
@@ -171,9 +171,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (c.waline && c.waline.serverURL) list.push({ id: 'waline', label: '계정 없이' });
         return list;
     }
-    // giscus loads its theme by URL from its own server, so it must be the public address of giscus/*.css
+    // giscus takes its colors only from a stylesheet address. ghp_build.js makes one per hue (5-degree
+    // steps) and chroma bucket; pick the one nearest the blog's color. Keep in step with ghp_build.js.
     function giscusTheme(dark) {
-        return new URL('giscus/' + (dark ? 'dark' : 'light') + '.css', window.location.origin + SITE_ROOT).href;
+        const hct = Hct.fromInt(argbFromHex(currentSettings.primaryColor || '#6750A4'));
+        const hue = (Math.round(hct.hue / 5) * 5) % 360;
+        const chroma = [48, 64, 80, 96, 112, 128].reduce((a, b) => Math.abs(b - Math.max(48, hct.chroma)) < Math.abs(a - Math.max(48, hct.chroma)) ? b : a);
+        return new URL(`giscus/h${hue}c${chroma}-${dark ? 'dark' : 'light'}.css`, window.location.origin + SITE_ROOT).href;
     }
     function mountGiscus(box) {
         const g = globalConfig.comments.giscus;

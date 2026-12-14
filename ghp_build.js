@@ -512,6 +512,103 @@ async function buildPages(tree) {
     console.log(`Generated sitemap.xml (${sitemap.length} addresses), rss.xml (${items.length} posts), robots.txt for ${siteUrl}`);
 }
 
+// giscus shows comments in an iframe that takes its colors only from a stylesheet address, so it
+// cannot read the blog's colors. The blog derives its colors (Material 3) from a source color each
+// reader can change; those colors depend only on the color's hue and chroma (chroma below 48 is
+// raised to 48). So every hue in 5-degree steps, at a few chromas, gets a light and a dark theme
+// in giscus/, and the page picks the one nearest the reader's color (giscusTheme in app.js).
+// Keep GISCUS_HUE_STEP and GISCUS_CHROMAS in step with app.js.
+const GISCUS_HUE_STEP = 5;
+const GISCUS_CHROMAS = [48, 64, 80, 96, 112, 128];
+async function loadColorUtils() {
+    // Its files import each other without the .js ending, which Node does not resolve by itself
+    const mod = require('module');
+    if (mod.registerHooks && !loadColorUtils.hooked) {
+        loadColorUtils.hooked = true;
+        mod.registerHooks({
+            resolve(spec, ctx, next) {
+                try { return next(spec, ctx); } catch (e) {
+                    if (e.code === 'ERR_MODULE_NOT_FOUND' && /^\.\.?\//.test(spec) && !spec.endsWith('.js')) return next(spec + '.js', ctx);
+                    throw e;
+                }
+            }
+        });
+    }
+    const dirs = [process.env.BUILD_DEPS, path.join(__dirname, 'node_modules')].filter(Boolean);
+    for (const dir of dirs) {
+        const entry = path.join(dir, '@material', 'material-color-utilities', 'index.js');
+        if (!fs.existsSync(entry)) continue;
+        try {
+            return await import(pathToFileURL(entry).href);
+        } catch (e) {
+            console.warn('Could not load material-color-utilities:', e.message);
+        }
+    }
+    return null;
+}
+function giscusCss(m, hue, chroma, dark) {
+    const pal = (c) => m.TonalPalette.fromHueAndChroma(hue, c);
+    const P = pal(chroma), S = pal(16), N = pal(4), V = pal(8);
+    const hex = (p, t) => m.hexFromArgb(p.tone(t));
+    const rgba = (p, t, a) => { const v = p.tone(t); return `rgba(${(v >> 16) & 255}, ${(v >> 8) & 255}, ${v & 255}, ${a})`; };
+    const L = (l, d) => (dark ? d : l);
+    const vars = {
+        'canvas-default': hex(N, L(99, 10)),
+        'canvas-subtle': hex(N, L(95, 17)),
+        'canvas-overlay': hex(N, L(95, 17)),
+        'canvas-inset': hex(N, L(97, 6)),
+        'fg-default': hex(N, L(10, 90)),
+        'fg-muted': hex(V, L(30, 80)),
+        'fg-subtle': hex(V, L(50, 60)),
+        'border-default': hex(V, L(80, 30)),
+        'border-muted': hex(V, L(90, 20)),
+        'neutral-muted': rgba(P, L(40, 80), 0.12),
+        'accent-fg': hex(P, L(40, 80)),
+        'accent-emphasis': hex(P, L(40, 80)),
+        'accent-muted': rgba(P, L(40, 80), 0.4),
+        'accent-subtle': hex(P, L(90, 30)),
+        'primer-border-active': hex(P, L(40, 80)),
+        'btn-text': hex(P, L(40, 80)),
+        'btn-bg': hex(N, L(95, 17)),
+        'btn-border': hex(V, L(80, 30)),
+        'btn-hover-bg': hex(S, L(90, 30)),
+        'btn-hover-border': hex(V, L(80, 30)),
+        'btn-active-bg': hex(S, L(90, 30)),
+        'btn-selected-bg': hex(S, L(90, 30)),
+        'btn-primary-text': hex(P, L(100, 20)),
+        'btn-primary-bg': hex(P, L(40, 80)),
+        'btn-primary-border': 'transparent',
+        'btn-primary-hover-bg': hex(P, L(50, 90)),
+        'btn-primary-hover-border': 'transparent',
+        'btn-primary-disabled-text': rgba(N, L(10, 90), 0.38),
+        'btn-primary-disabled-bg': rgba(N, L(10, 90), 0.12),
+        'btn-primary-disabled-border': 'transparent',
+        'social-reaction-bg-hover': hex(S, L(90, 30)),
+        'social-reaction-bg-reacted-hover': hex(P, L(80, 30)),
+    };
+    return `@import url("https://giscus.app/themes/${dark ? 'dark' : 'light'}.css");\n` +
+        'main {\n' + Object.entries(vars).map(([k, v]) => `  --color-${k}: ${v};`).join('\n') + '\n}\n' +
+        'main .gsc-comment-box, main .gsc-comment > div, main .btn, main .gsc-reactions-button, main .gsc-social-reaction-summary-item { border-radius: 12px; }\n' +
+        'main .btn-primary { border-radius: 20px; }\n';
+}
+async function buildGiscusThemes() {
+    const m = await loadColorUtils();
+    if (!m) { console.warn('material-color-utilities not found: giscus themes not generated'); return; }
+    const dir = path.join(__dirname, 'giscus');
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir);
+    let n = 0;
+    for (let hue = 0; hue < 360; hue += GISCUS_HUE_STEP) {
+        for (const chroma of GISCUS_CHROMAS) {
+            for (const dark of [false, true]) {
+                fs.writeFileSync(path.join(dir, `h${hue}c${chroma}-${dark ? 'dark' : 'light'}.css`), giscusCss(m, hue, chroma, dark));
+                n++;
+            }
+        }
+    }
+    console.log(`Generated ${n} giscus themes`);
+}
+
 async function run() {
     console.log('Building GitHub Pages static assets...');
     
@@ -532,6 +629,9 @@ async function run() {
 
     // 3. Pages for each post and folder, sitemap.xml, rss.xml, robots.txt, 404.html
     await buildPages(tree);
+
+    // 4. giscus comment themes for every blog color
+    await buildGiscusThemes();
     
     console.log('Build complete.');
 }
