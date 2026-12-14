@@ -1,0 +1,38 @@
+/* giscus theme matching the blog (dark). Starts from giscus's dark theme and swaps in the blog's colors. */
+@import url("https://giscus.app/themes/dark.css");
+main {
+  --color-canvas-default: #1C1B1F;
+  --color-canvas-subtle: #2B2930;
+  --color-canvas-overlay: #2B2930;
+  --color-canvas-inset: #141218;
+  --color-fg-default: #E6E1E5;
+  --color-fg-muted: #CAC4D0;
+  --color-fg-subtle: #938F99;
+  --color-border-default: #49454F;
+  --color-border-muted: #36343B;
+  --color-neutral-muted: rgba(208, 188, 255, 0.12);
+  --color-accent-fg: #D0BCFF;
+  --color-accent-emphasis: #D0BCFF;
+  --color-accent-muted: rgba(208, 188, 255, 0.4);
+  --color-accent-subtle: #4F378B;
+  --color-primer-border-active: #D0BCFF;
+  --color-btn-text: #D0BCFF;
+  --color-btn-bg: #2B2930;
+  --color-btn-border: #49454F;
+  --color-btn-hover-bg: #4A4458;
+  --color-btn-hover-border: #49454F;
+  --color-btn-active-bg: #4A4458;
+  --color-btn-selected-bg: #4A4458;
+  --color-btn-primary-text: #381E72;
+  --color-btn-primary-bg: #D0BCFF;
+  --color-btn-primary-border: transparent;
+  --color-btn-primary-hover-bg: #E0D2FF;
+  --color-btn-primary-hover-border: transparent;
+  --color-btn-primary-disabled-text: rgba(230, 225, 229, 0.38);
+  --color-btn-primary-disabled-bg: rgba(230, 225, 229, 0.12);
+  --color-btn-primary-disabled-border: transparent;
+  --color-social-reaction-bg-hover: #4A4458;
+  --color-social-reaction-bg-reacted-hover: #4F378B;
+}
+main .gsc-comment-box, main .gsc-comment > div, main .btn, main .gsc-reactions-button, main .gsc-social-reaction-summary-item { border-radius: 12px; }
+main .btn-primary { border-radius: 20px; }

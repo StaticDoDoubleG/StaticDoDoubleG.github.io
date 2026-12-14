@@ -171,6 +171,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (c.waline && c.waline.serverURL) list.push({ id: 'waline', label: '계정 없이' });
         return list;
     }
+    // giscus loads its theme by URL from its own server, so it must be the public address of giscus/*.css
+    function giscusTheme(dark) {
+        return new URL('giscus/' + (dark ? 'dark' : 'light') + '.css', window.location.origin + SITE_ROOT).href;
+    }
     function mountGiscus(box) {
         const g = globalConfig.comments.giscus;
         const script = document.createElement('script');
@@ -180,7 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const attrs = {
             repo: g.repo, 'repo-id': g.repoId, category: g.category || 'Announcements', 'category-id': g.categoryId,
             mapping: 'pathname', strict: '0', 'reactions-enabled': '1', 'emit-metadata': '0', 'input-position': 'bottom',
-            theme: document.documentElement.dataset.scheme === 'dark' ? 'dark' : 'light', lang: 'ko', loading: 'lazy'
+            theme: giscusTheme(document.documentElement.dataset.scheme === 'dark'), lang: 'ko', loading: 'lazy'
         };
         Object.entries(attrs).forEach(([k, v]) => script.setAttribute('data-' + k, v));
         box.appendChild(script);
@@ -1513,7 +1517,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Comment widgets follow the light/dark theme
         document.documentElement.dataset.scheme = isDark ? 'dark' : 'light';
         const giscusFrame = document.querySelector('iframe.giscus-frame');
-        if (giscusFrame) giscusFrame.contentWindow.postMessage({ giscus: { setConfig: { theme: isDark ? 'dark' : 'light' } } }, 'https://giscus.app');
+        if (giscusFrame) giscusFrame.contentWindow.postMessage({ giscus: { setConfig: { theme: giscusTheme(isDark) } } }, 'https://giscus.app');
 
         // Ensure color-scheme is set for native elements (scrollbars, etc)
         document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
