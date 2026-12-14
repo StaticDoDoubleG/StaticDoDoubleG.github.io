@@ -140,6 +140,25 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Estimated reading time of rendered post HTML, in minutes. Korean is read by syllable
+    // (~500 a minute), the English terms and numbers in between by word (~200 a minute);
+    // code, display math and figures take extra time.
+    function readingMinutes(root) {
+        const codeLines = [...root.querySelectorAll('pre')]
+            .reduce((n, pre) => n + pre.textContent.split('\n').filter(line => line.trim()).length, 0);
+        const displayMath = root.querySelectorAll('.katex-display').length;
+        const inlineMath = root.querySelectorAll('.katex').length - displayMath;
+        const figures = root.querySelectorAll('img').length;
+        const prose = root.cloneNode(true);
+        prose.querySelectorAll('pre, .katex').forEach(el => el.remove());
+        const text = prose.textContent;
+        const syllables = (text.match(/[\uAC00-\uD7A3]/g) || []).length;
+        const words = (text.replace(/[\uAC00-\uD7A3]+/g, ' ').match(/[A-Za-z0-9]+(?:['’.-][A-Za-z0-9]+)*/g) || []).length;
+        const seconds = syllables / 500 * 60 + words / 200 * 60
+            + codeLines * 3 + displayMath * 10 + inlineMath * 1 + figures * 10;
+        return Math.max(1, Math.round(seconds / 60));
+    }
+
     // Short message at the bottom of the screen
     function showToast(message) {
         let toast = document.getElementById('app-toast');
@@ -1091,6 +1110,11 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             breadcrumbsHtml += `</div>`;
 
+            const bodyHtml = marked.parse(contentToParse);
+            const bodyTemplate = document.createElement('template');
+            bodyTemplate.innerHTML = bodyHtml;
+            const minutes = readingMinutes(bodyTemplate.content);
+
             const dateHtml = postDate ? `
                 <div style="display: flex; align-items: center; gap: 4px; margin-left: 8px;">
                     <md-icon style="font-size: 18px;">calendar_today</md-icon>
@@ -1101,17 +1125,21 @@ document.addEventListener('DOMContentLoaded', () => {
             const headerHtml = `
                 <div class="blog-header" style="margin-bottom: 32px; padding-bottom: 16px; border-bottom: 1px solid var(--md-sys-color-surface-variant); animation: fadeIn 0.3s ease;">
                     <h1 style="margin: 0 0 16px 0; font-size: 32px; font-weight: 700; line-height: 1.3;">${marked.parseInline(title)}</h1>
-                    <div style="display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--md-sys-color-on-surface-variant);">
+                    <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; color: var(--md-sys-color-on-surface-variant);">
                         <div style="display: flex; align-items: center; gap: 4px;">
                             <md-icon style="font-size: 18px;">person</md-icon>
                             <span>${postAuthor}</span>
                         </div>
                         ${dateHtml}
+                        <div class="reading-time" style="display: flex; align-items: center; gap: 4px; margin-left: 8px;" title="Estimated reading time">
+                            <md-icon style="font-size: 18px;">schedule</md-icon>
+                            <span>${minutes} min read</span>
+                        </div>
                     </div>
                 </div>
             `;
             
-            markdownContainer.innerHTML = breadcrumbsHtml + headerHtml + marked.parse(contentToParse);
+            markdownContainer.innerHTML = breadcrumbsHtml + headerHtml + bodyHtml;
             markdownContainer.classList.add('is-post');
             setPageTitle(plainTitle);
 
@@ -1855,6 +1883,22 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Reading progress: a thin bar under the header on posts (and folder pages with a README)
+    const readingProgress = document.createElement('div');
+    readingProgress.className = 'reading-progress';
+    readingProgress.setAttribute('aria-hidden', 'true');
+    readingProgress.innerHTML = '<div class="reading-progress-bar"></div>';
+    document.body.appendChild(readingProgress);
+    const readingProgressBar = readingProgress.firstElementChild;
+    function updateReadingProgress() {
+        if (!mainContentArea) return;
+        const max = mainContentArea.scrollHeight - mainContentArea.clientHeight;
+        const show = markdownContainer.classList.contains('is-post') && max > 40;
+        readingProgress.classList.toggle('visible', show);
+        const ratio = show ? Math.min(1, Math.max(0, mainContentArea.scrollTop / max)) : 0;
+        readingProgressBar.style.transform = `scaleX(${ratio})`;
+    }
+
     let tocScrollTicking = false;
     if (mainContentArea) {
         mainContentArea.addEventListener('scroll', () => {
@@ -1863,8 +1907,12 @@ document.addEventListener('DOMContentLoaded', () => {
             requestAnimationFrame(() => {
                 tocScrollTicking = false;
                 updateActiveTocLink();
+                updateReadingProgress();
             });
         });
+        window.addEventListener('resize', updateReadingProgress);
+        // the page grows as images load; keep the bar's proportion right
+        new ResizeObserver(() => updateReadingProgress()).observe(markdownContainer);
     }
 
     // Initial Load

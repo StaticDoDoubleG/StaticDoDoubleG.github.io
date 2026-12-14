@@ -913,6 +913,28 @@ a.nav-link {
   }
 }
 
+/* Reading progress along the bottom edge of the header */
+.reading-progress {
+  position: fixed;
+  top: var(--header-height);
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 60; /* above the sidebar, below dialogs */
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.reading-progress.visible {
+  opacity: 1;
+}
+.reading-progress-bar {
+  height: 100%;
+  background-color: var(--md-sys-color-primary);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
 /* Short confirmation message ("Link copied") */
 .app-toast {
   position: fixed;
